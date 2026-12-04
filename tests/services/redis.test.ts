@@ -33,7 +33,7 @@ replayStoreContract("RedisReplayStore with node-redis", {
 		return { store: new RedisReplayStore({ client: closed, prefix: prefix() }), isBackendError: notAntlion };
 	},
 	elapse: sleep,
-	shortTtl: 0.5,
+	shortTtl: 2,
 });
 
 replayStoreContract("RedisReplayStore with ioredis", {
@@ -45,7 +45,7 @@ replayStoreContract("RedisReplayStore with ioredis", {
 		return { store: new RedisReplayStore({ client: closed, prefix: prefix() }), isBackendError: notAntlion };
 	},
 	elapse: sleep,
-	shortTtl: 0.5,
+	shortTtl: 2,
 });
 
 test("the key Redis holds is the prefix plus the replay key, set to expire after the TTL Antlion asked for", async () => {

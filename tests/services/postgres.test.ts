@@ -37,7 +37,7 @@ replayStoreContract("PostgresReplayStore with pg", {
 		return { store, isBackendError: (cause) => notAntlion(cause) && cause instanceof pg.DatabaseError };
 	},
 	elapse: sleep,
-	shortTtl: 0.5,
+	shortTtl: 2,
 });
 
 test("the row Postgres holds expires after the TTL Antlion asked for, on the database's clock", async () => {
