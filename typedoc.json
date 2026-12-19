@@ -6,7 +6,8 @@
 		"SECURITY.md",
 		"ADVISORIES.md",
 		"CHANGELOG.md",
-		"NOTICE.md"
+		"NOTICE.md",
+		"CONTRIBUTING.md"
 	],
 	"out": "docs",
 	"includeVersion": true,
