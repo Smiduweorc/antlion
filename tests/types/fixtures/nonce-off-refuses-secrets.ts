@@ -1,7 +1,7 @@
 // NEGATIVE FIXTURE: must not compile. Secrets with nonces off
 // means someone thinks nonces are on.
 
-import { accessTokenProfile } from "lacewing";
+import type { accessTokenProfile } from "lacewing";
 import { defineDPoPProfile, SingleProcessReplayStore } from "../../../index.js";
 
 declare const token: ReturnType<typeof accessTokenProfile>;

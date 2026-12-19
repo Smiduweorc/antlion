@@ -12,7 +12,7 @@ It implements the resource-server side of [RFC 9449](https://datatracker.ietf.or
 npm install antlion-lacewing lacewing
 ```
 
-Node 24 or later (CI runs Node 24 on Linux, macOS and Windows). Lacewing 3 is a peer dependency.
+Node 26 or later (CI runs Node 26 LTS on Linux, macOS and Windows). Lacewing 3 is a peer dependency.
 
 ## Example
 
@@ -150,3 +150,10 @@ MIT. Includes code adapted from [jose](https://github.com/panva/jose) by Filip S
 ## Lore
 
 Antlions and lacewings are both Neuroptera, and an adult antlion is easy to mistake for a lacewing. The larva is the famous part: some species dig a cone in loose sand at the steepest angle the sand will hold, and wait at the bottom for an ant to step over the rim.
+
+## TypeScript 7
+
+`tsc` is TypeScript 7 (the native compiler), installed as `typescript7`. The
+`typescript` name points at `@typescript/typescript6` because TypeDoc still
+loads the TypeScript 6 JavaScript API, which TypeScript 7 does not ship. Drop
+the alias once TypeDoc supports TypeScript 7.

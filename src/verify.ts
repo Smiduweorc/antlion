@@ -24,9 +24,9 @@
 import { JWTError, jwtVerify, type VerifiedJwt } from "lacewing";
 import { readHeaderValue } from "lacewing/extension";
 import { sha256 } from "./base64url.js";
-import { AntlionError, withRefusal, type AntlionErrorCode, type DPoPRefusal } from "./errors.js";
+import { AntlionError, type AntlionErrorCode, type DPoPRefusal, withRefusal } from "./errors.js";
 import { normalizeHtu } from "./htu.js";
-import { FUTURE_SKEW_SECONDS, isDPoPProfile, type DPoPProfile } from "./profile.js";
+import { type DPoPProfile, FUTURE_SKEW_SECONDS, isDPoPProfile } from "./profile.js";
 import { checkProof } from "./proof.js";
 
 /**
@@ -69,28 +69,29 @@ const DPOP_CREDENTIALS = /^DPoP +([A-Za-z0-9\-._~+/]+=*)$/i;
 // Lacewing's cap on an Authorization header.
 const MAX_AUTHORIZATION_LENGTH = 16384;
 
-type WireError = "invalid_request" | "invalid_token" | "invalid_dpop_proof" | "use_dpop_nonce" | undefined;
+type WireError =
+	"invalid_request" | "invalid_token" | "invalid_dpop_proof" | "use_dpop_nonce" | undefined;
 
 // RFC 6750 section 3.1 and RFC 9449 sections 7.1 and 9. A request that
 // brought no DPoP credentials at all gets a challenge with no error; one that
 // is malformed gets a 400.
 function wireErrorFor(code: AntlionErrorCode): { status: 400 | 401; error: WireError } {
 	switch (code) {
-	case "missing-authorization":
-	case "bearer-scheme":
-		return { status: 401, error: undefined };
-	case "duplicate-authorization":
-	case "malformed-authorization":
-		return { status: 400, error: "invalid_request" };
-	case "token-invalid":
-	case "token-unbound":
-	case "jkt-mismatch":
-		return { status: 401, error: "invalid_token" };
-	case "nonce-missing":
-	case "nonce-invalid":
-		return { status: 401, error: "use_dpop_nonce" };
-	default:
-		return { status: 401, error: "invalid_dpop_proof" };
+		case "missing-authorization":
+		case "bearer-scheme":
+			return { status: 401, error: undefined };
+		case "duplicate-authorization":
+		case "malformed-authorization":
+			return { status: 400, error: "invalid_request" };
+		case "token-invalid":
+		case "token-unbound":
+		case "jkt-mismatch":
+			return { status: 401, error: "invalid_token" };
+		case "nonce-missing":
+		case "nonce-invalid":
+			return { status: 401, error: "use_dpop_nonce" };
+		default:
+			return { status: 401, error: "invalid_dpop_proof" };
 	}
 }
 
@@ -119,15 +120,19 @@ function readRequest(request: DPoPRequest, origin: string): { method: string; ht
 	if (typeof (headers as Headers | undefined)?.get !== "function") {
 		throw new AntlionError(
 			"invalid-request",
-			"request headers must be a Headers; on Node, build one from req.headersDistinct"
+			"request headers must be a Headers; on Node, build one from req.headersDistinct",
 		);
 	}
-	if (typeof url !== "string") throw new AntlionError("invalid-request", "request url must be a string");
+	if (typeof url !== "string")
+		throw new AntlionError("invalid-request", "request url must be a string");
 	let path = url;
 	if (!url.startsWith("/")) {
 		const absolute = normalizeHtu(url);
 		if (absolute === undefined) {
-			throw new AntlionError("invalid-request", "request url must be a path or an absolute http(s) URL");
+			throw new AntlionError(
+				"invalid-request",
+				"request url must be a path or an absolute http(s) URL",
+			);
 		}
 		path = new URL(absolute).pathname;
 	}
@@ -142,25 +147,35 @@ function readToken(request: DPoPRequest): string {
 		throw new AntlionError("missing-authorization", "no Authorization header");
 	}
 	if (value.length > MAX_AUTHORIZATION_LENGTH) {
-		throw new AntlionError("malformed-authorization", "Authorization header exceeds the maximum length");
+		throw new AntlionError(
+			"malformed-authorization",
+			"Authorization header exceeds the maximum length",
+		);
 	}
 	// token68 has no comma, so a comma is two headers joined by Headers.
 	if (value.includes(",")) {
 		throw new AntlionError("duplicate-authorization", "more than one Authorization header");
 	}
 	if (value.split(" ", 1)[0]?.toLowerCase() === "bearer") {
-		throw new AntlionError("bearer-scheme", "Authorization uses the Bearer scheme on a DPoP route");
+		throw new AntlionError(
+			"bearer-scheme",
+			"Authorization uses the Bearer scheme on a DPoP route",
+		);
 	}
 	const match = DPOP_CREDENTIALS.exec(value);
 	if (match === null) {
-		throw new AntlionError("malformed-authorization", "Authorization header is not \"DPoP <token>\"");
+		throw new AntlionError(
+			"malformed-authorization",
+			'Authorization header is not "DPoP <token>"',
+		);
 	}
 	return match[1] as string;
 }
 
 function readProof(request: DPoPRequest): string {
 	const value = readHeaderValue(request, "dpop", "verifyDPoPRequest");
-	if (value === undefined || value === "") throw new AntlionError("missing-proof", "no DPoP header");
+	if (value === undefined || value === "")
+		throw new AntlionError("missing-proof", "no DPoP header");
 	// A compact JWS has no comma either.
 	if (value.includes(",")) throw new AntlionError("duplicate-proof", "more than one DPoP header");
 	return value;
@@ -185,9 +200,13 @@ async function verifyToken(token: string, profile: DPoPProfile): Promise<Verifie
 		// Only Lacewing's own refusals become ours. Anything else came from
 		// your code (a KeySource you wrote, say) and comes back unchanged.
 		if (error instanceof JWTError) {
-			throw new AntlionError("token-invalid", "access token refused by the Lacewing profile", {
-				cause: error,
-			});
+			throw new AntlionError(
+				"token-invalid",
+				"access token refused by the Lacewing profile",
+				{
+					cause: error,
+				},
+			);
 		}
 		throw error;
 	}
@@ -197,17 +216,21 @@ async function checkFreshness(
 	profile: DPoPProfile,
 	iat: number,
 	nonce: unknown,
-	nowMs: number
+	nowMs: number,
 ): Promise<void> {
 	const age = nowMs / 1000 - iat;
-	if (age > profile.maxProofAge) throw new AntlionError("proof-expired", "DPoP proof iat is too old");
+	if (age > profile.maxProofAge)
+		throw new AntlionError("proof-expired", "DPoP proof iat is too old");
 	if (-age > FUTURE_SKEW_SECONDS) {
 		throw new AntlionError("proof-in-future", "DPoP proof iat is too far in the future");
 	}
 	if (profile.nonces === undefined) return;
 	if (nonce === undefined) throw new AntlionError("nonce-missing", "DPoP proof has no nonce");
 	if (typeof nonce !== "string" || !(await profile.nonces.check(nonce, nowMs))) {
-		throw new AntlionError("nonce-invalid", "DPoP proof nonce is not one this server issued, or it expired");
+		throw new AntlionError(
+			"nonce-invalid",
+			"DPoP proof nonce is not one this server issued, or it expired",
+		);
 	}
 }
 
@@ -224,7 +247,10 @@ async function recordOnce(profile: DPoPProfile, jkt: string, jti: string): Promi
 	}
 	if (added === false) throw new AntlionError("replayed", "DPoP proof has been used before");
 	if (added !== true) {
-		throw new AntlionError("replay-store-failed", "replay store resolved something other than a boolean");
+		throw new AntlionError(
+			"replay-store-failed",
+			"replay store resolved something other than a boolean",
+		);
 	}
 }
 
@@ -251,10 +277,13 @@ async function recordOnce(profile: DPoPProfile, jkt: string, jti: string): Promi
  */
 export async function verifyDPoPRequest(
 	request: DPoPRequest,
-	profile: DPoPProfile
+	profile: DPoPProfile,
 ): Promise<DPoPVerifiedJwt> {
 	if (!isDPoPProfile(profile)) {
-		throw new AntlionError("invalid-options", "verifyDPoPRequest() needs a profile from defineDPoPProfile()");
+		throw new AntlionError(
+			"invalid-options",
+			"verifyDPoPRequest() needs a profile from defineDPoPProfile()",
+		);
 	}
 	const { method, htu } = readRequest(request, profile.origin);
 
@@ -269,10 +298,16 @@ export async function verifyDPoPRequest(
 		const verified = await verifyToken(token, profile);
 
 		if (readJkt(verified.payload) !== proof.jkt) {
-			throw new AntlionError("jkt-mismatch", "access token is bound to a different key than the proof");
+			throw new AntlionError(
+				"jkt-mismatch",
+				"access token is bound to a different key than the proof",
+			);
 		}
 		if ((await sha256(token)) !== proof.ath) {
-			throw new AntlionError("ath-mismatch", "DPoP proof ath does not match the access token");
+			throw new AntlionError(
+				"ath-mismatch",
+				"DPoP proof ath does not match the access token",
+			);
 		}
 
 		const nowMs = profile.now();

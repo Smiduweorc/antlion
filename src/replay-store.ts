@@ -48,11 +48,14 @@ export class SingleProcessReplayStore implements ReplayStore {
 		if (!Number.isInteger(maxEntries) || maxEntries < 1) {
 			throw new AntlionError(
 				"invalid-options",
-				`SingleProcessReplayStore maxEntries must be an integer >= 1, received ${String(maxEntries)}`
+				`SingleProcessReplayStore maxEntries must be an integer >= 1, received ${String(maxEntries)}`,
 			);
 		}
 		if (now !== undefined && typeof now !== "function") {
-			throw new AntlionError("invalid-options", "SingleProcessReplayStore now must be a function");
+			throw new AntlionError(
+				"invalid-options",
+				"SingleProcessReplayStore now must be a function",
+			);
 		}
 		this.#maxEntries = maxEntries;
 		this.#now = now ?? Date.now;
@@ -75,7 +78,7 @@ export class SingleProcessReplayStore implements ReplayStore {
 			if (this.#entries.size >= this.#maxEntries) {
 				throw new AntlionError(
 					"replay-store-full",
-					`SingleProcessReplayStore is holding ${this.#maxEntries} live proofs`
+					`SingleProcessReplayStore is holding ${this.#maxEntries} live proofs`,
 				);
 			}
 		}

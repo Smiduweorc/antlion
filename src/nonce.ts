@@ -27,7 +27,12 @@ export class Nonces {
 	readonly #futureSkew: number;
 	#keys: Promise<CryptoKey[]> | undefined;
 
-	constructor(secrets: readonly Uint8Array<ArrayBuffer>[], origin: string, maxAge: number, futureSkew: number) {
+	constructor(
+		secrets: readonly Uint8Array<ArrayBuffer>[],
+		origin: string,
+		maxAge: number,
+		futureSkew: number,
+	) {
 		this.#secrets = secrets;
 		this.#origin = origin;
 		this.#maxAge = maxAge;
@@ -72,8 +77,8 @@ export class Nonces {
 				crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, [
 					"sign",
 					"verify",
-				])
-			)
+				]),
+			),
 		);
 		return this.#keys;
 	}

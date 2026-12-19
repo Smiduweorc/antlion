@@ -37,7 +37,7 @@ export function fromNodeRequest(req: NodeRequestLike, url?: string): DPoPRequest
 	if (typeof distinct !== "object" || distinct === null) {
 		throw new AntlionError(
 			"invalid-request",
-			"fromNodeRequest() needs a Node IncomingMessage (Express req, Fastify request.raw, Koa ctx.req)"
+			"fromNodeRequest() needs a Node IncomingMessage (Express req, Fastify request.raw, Koa ctx.req)",
 		);
 	}
 	const headers = new Headers();

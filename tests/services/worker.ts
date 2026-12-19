@@ -7,10 +7,16 @@
 
 import type { webcrypto } from "node:crypto";
 import process from "node:process";
-import { accessTokenProfile, importKey } from "lacewing";
 import { Redis } from "ioredis";
+import { accessTokenProfile, importKey } from "lacewing";
 import pg from "pg";
-import { AntlionError, defineDPoPProfile, SingleProcessReplayStore, verifyDPoPRequest, type ReplayStore } from "../../index.js";
+import {
+	AntlionError,
+	defineDPoPProfile,
+	type ReplayStore,
+	SingleProcessReplayStore,
+	verifyDPoPRequest,
+} from "../../index.js";
 import { PostgresReplayStore } from "../../postgres.js";
 import { RedisReplayStore } from "../../redis.js";
 import { AUDIENCE, ISSUER, ORIGIN, T0, URL_ } from "../helpers.js";

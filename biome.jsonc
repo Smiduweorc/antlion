@@ -1,0 +1,68 @@
+{
+	// .jsonc on purpose: Biome treats a comment in biome.json as a parse error and
+	// silently falls back to defaults.
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": {
+		"includes": [
+			"**",
+			"!**/dist",
+			"!**/docs",
+			"!**/node_modules",
+			"!assets",
+			"!.stryker-tmp",
+			"!reports",
+			"!tools/golden/nimbus/target",
+			"!tools/golden/nimbus/lib",
+			"!**/*.md",
+			"!**/*.yml",
+			"!**/*.yaml"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab",
+		"indentWidth": 4,
+		"lineEnding": "lf",
+		"lineWidth": 100
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"suspicious": { "noConsole": "error" },
+			"style": {
+				"useConst": "error",
+				// Verifying against a key carried in the JWT's own header is right
+				// for a DPoP proof and a forgery for an access token.
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"jose": {
+								"importNames": ["EmbeddedJWK"],
+								"message": "EmbeddedJWK belongs to src/proof.ts alone."
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"javascript": {
+		"formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all" }
+	},
+	"json": { "formatter": { "indentStyle": "tab" } },
+	"overrides": [
+		{
+			"includes": ["src/proof.ts"],
+			"linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+		},
+		{
+			// The compliance gate and its runner are CLIs: printing to the console
+			// is their whole job.
+			"includes": ["tools/**/*.ts"],
+			"linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+		}
+	]
+}

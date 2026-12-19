@@ -15,9 +15,5 @@
 		"../src/**/*.ts",
 		"../tools/**/*.ts"
 	],
-	"exclude": [
-		"../node_modules",
-		"../dist",
-		"./types/fixtures/**"
-	]
+	"exclude": ["../node_modules", "../dist", "./types/fixtures/**"]
 }

@@ -2,15 +2,23 @@
  * What a refusal tells whom, and what the constructors refuse.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accessTokenProfile, unsafeCustomKeySource, type KeySource } from "lacewing";
+import { test } from "node:test";
+import { accessTokenProfile, type KeySource, unsafeCustomKeySource } from "lacewing";
+import {
+	AntlionError,
+	type AntlionErrorCode,
+	type DPoPProfile,
+	type DPoPProfileOptions,
+	defineDPoPProfile,
+	SingleProcessReplayStore,
+} from "../../index.js";
 import {
 	AUDIENCE,
 	bound,
 	clientKey,
-	issuer,
 	ISSUER,
+	issuer,
 	NONCE_SECRET,
 	ORIGIN,
 	profile,
@@ -21,16 +29,13 @@ import {
 	tokenProfile,
 	verifyDPoPRequest,
 } from "../helpers.js";
-import {
-	AntlionError,
-	defineDPoPProfile,
-	SingleProcessReplayStore,
-	type AntlionErrorCode,
-	type DPoPProfile,
-	type DPoPProfileOptions,
-} from "../../index.js";
 
-const WIRE_ERRORS = new Set(["invalid_request", "invalid_token", "invalid_dpop_proof", "use_dpop_nonce"]);
+const WIRE_ERRORS = new Set([
+	"invalid_request",
+	"invalid_token",
+	"invalid_dpop_proof",
+	"use_dpop_nonce",
+]);
 
 test("every refusal says only an RFC error value and the algorithms, whatever the code", async () => {
 	const { key, token, proof } = await bound();
@@ -38,12 +43,17 @@ test("every refusal says only an RFC error value and the algorithms, whatever th
 		request(null, null),
 		request(token, proof, { scheme: "Bearer" }),
 		request(token, "a.b.c"),
-		request(token, await proofFor(key, token, { payload: { htu: "https://evil.example.com/" } })),
+		request(
+			token,
+			await proofFor(key, token, { payload: { htu: "https://evil.example.com/" } }),
+		),
 		request(token, await proofFor(key, token, { header: { typ: "JWT" } })),
 		request("not.a.token", await proofFor(key, "not.a.token")),
 	];
 	for (const req of cases) {
-		const error = (await verifyDPoPRequest(req, profile()).catch((e: unknown) => e)) as AntlionError;
+		const error = (await verifyDPoPRequest(req, profile()).catch(
+			(e: unknown) => e,
+		)) as AntlionError;
 		assert.ok(error instanceof AntlionError);
 		const challenge = error.refusal?.headers["WWW-Authenticate"] ?? "";
 		assert.match(challenge, /^DPoP (error="([a-z_]+)", )?algs="[A-Za-z0-9 ]+"$/);
@@ -59,7 +69,10 @@ test("error messages never repeat the token, the proof, or a claim value", async
 	const marker = "SECRET-MARKER-7f3a";
 	const nonces = profile({ nonce: "required" });
 	const cases: [string, DPoPProfile][] = [
-		[await proofFor(key, token, { payload: { htu: `https://${marker}.example.com/` } }), profile()],
+		[
+			await proofFor(key, token, { payload: { htu: `https://${marker}.example.com/` } }),
+			profile(),
+		],
 		[await proofFor(key, token, { payload: { htm: marker } }), profile()],
 		[await proofFor(key, token, { payload: { ath: marker } }), profile()],
 		[await proofFor(key, token, { header: { typ: marker } }), profile()],
@@ -78,7 +91,10 @@ test("error messages never repeat the token, the proof, or a claim value", async
 });
 
 test("every message starts with the package name", async () => {
-	const error = await refused(verifyDPoPRequest(request(null, null), profile()), "missing-authorization");
+	const error = await refused(
+		verifyDPoPRequest(request(null, null), profile()),
+		"missing-authorization",
+	);
 	assert.match(error.message, /^antlion-lacewing: /);
 	assert.equal(error.name, "AntlionError");
 	assert.ok(error instanceof Error);
@@ -92,8 +108,16 @@ test("an error from your own code that Lacewing does not catch comes back unchan
 			throw mine;
 		},
 	};
-	const token = accessTokenProfile({ issuer: ISSUER, audience: AUDIENCE, algorithms: ["ES256"], keys: unsafeCustomKeySource(keys) });
-	assert.equal(await verifyDPoPRequest(request(jwt, proof), profile({ token })).catch((e: unknown) => e), mine);
+	const token = accessTokenProfile({
+		issuer: ISSUER,
+		audience: AUDIENCE,
+		algorithms: ["ES256"],
+		keys: unsafeCustomKeySource(keys),
+	});
+	assert.equal(
+		await verifyDPoPRequest(request(jwt, proof), profile({ token })).catch((e: unknown) => e),
+		mine,
+	);
 
 	const clockDown = new Error("clock unavailable");
 	const now = (): number => {
@@ -101,8 +125,10 @@ test("an error from your own code that Lacewing does not catch comes back unchan
 	};
 	const again = await bound();
 	assert.equal(
-		await verifyDPoPRequest(request(again.token, again.proof), profile({ now })).catch((e: unknown) => e),
-		clockDown
+		await verifyDPoPRequest(request(again.token, again.proof), profile({ now })).catch(
+			(e: unknown) => e,
+		),
+		clockDown,
 	);
 });
 
@@ -120,7 +146,10 @@ test("an unsafeClaimValidators entry that throws is a Lacewing refusal, so it ar
 		},
 	});
 	const { proof, token: jwt } = await bound();
-	const error = await refused(verifyDPoPRequest(request(jwt, proof), profile({ token })), "token-invalid");
+	const error = await refused(
+		verifyDPoPRequest(request(jwt, proof), profile({ token })),
+		"token-invalid",
+	);
 	assert.equal((error.cause as { code?: string }).code, "JWT_CLAIM_VALIDATION_FAILED");
 	assert.equal((error.cause as { cause?: unknown }).cause, mine);
 });
@@ -134,13 +163,16 @@ test("a refusal raised by Lacewing's own claim checks becomes token-invalid", as
 		subject: "someone-else",
 	});
 	const { proof, token: jwt } = await bound();
-	const error = await refused(verifyDPoPRequest(request(jwt, proof), profile({ token })), "token-invalid");
+	const error = await refused(
+		verifyDPoPRequest(request(jwt, proof), profile({ token })),
+		"token-invalid",
+	);
 	assert.equal((error.cause as { code?: string }).code, "JWT_CLAIM_VALIDATION_FAILED");
 });
 
 test("invalid-request and invalid-options carry no refusal: they are bugs in the calling code", async () => {
 	const req = await refusedSync(() =>
-		verifyDPoPRequest({ method: "GET", url: "/", headers: {} as Headers }, profile())
+		verifyDPoPRequest({ method: "GET", url: "/", headers: {} as Headers }, profile()),
 	);
 	assert.equal(req.code, "invalid-request");
 	assert.equal(req.refusal, undefined);
@@ -190,7 +222,7 @@ function invalid(options: unknown, pattern: RegExp): void {
 		(error: unknown) =>
 			error instanceof AntlionError &&
 			(error.code satisfies AntlionErrorCode) === "invalid-options" &&
-			pattern.test(error.message)
+			pattern.test(error.message),
 	);
 }
 
@@ -207,20 +239,44 @@ test("token, origin, replay and nonce are each required", () => {
 });
 
 test("origin must be exactly scheme://host[:port], and the message says what was meant", () => {
-	invalid({ ...base(), origin: "https://api.example.com/" }, /did you mean "https:\/\/api\.example\.com"/);
-	invalid({ ...base(), origin: "https://API.example.com" }, /did you mean "https:\/\/api\.example\.com"/);
-	invalid({ ...base(), origin: "https://api.example.com:443" }, /did you mean "https:\/\/api\.example\.com"/);
+	invalid(
+		{ ...base(), origin: "https://api.example.com/" },
+		/did you mean "https:\/\/api\.example\.com"/,
+	);
+	invalid(
+		{ ...base(), origin: "https://API.example.com" },
+		/did you mean "https:\/\/api\.example\.com"/,
+	);
+	invalid(
+		{ ...base(), origin: "https://api.example.com:443" },
+		/did you mean "https:\/\/api\.example\.com"/,
+	);
 	invalid({ ...base(), origin: "https://api.example.com/v1" }, /did you mean/);
 	invalid({ ...base(), origin: "https://user:pw@api.example.com" }, /did you mean/);
 	invalid({ ...base(), origin: "api.example.com" }, /not a URL/);
 	invalid({ ...base(), origin: "ftp://api.example.com" }, /http or https/);
-	for (const origin of ["https://api.example.com", "http://localhost:3000", "https://[::1]:8443"]) {
+	for (const origin of [
+		"https://api.example.com",
+		"http://localhost:3000",
+		"https://[::1]:8443",
+	]) {
 		assert.equal(defineDPoPProfile({ ...base(), origin }).origin, origin);
 	}
 });
 
 test("maxProofAge must be whole seconds from 1 to 300", () => {
-	for (const maxProofAge of [0, -1, 301, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "0s", "5 minutes", "1w", ""]) {
+	for (const maxProofAge of [
+		0,
+		-1,
+		301,
+		1.5,
+		Number.NaN,
+		Number.POSITIVE_INFINITY,
+		"0s",
+		"5 minutes",
+		"1w",
+		"",
+	]) {
 		invalid({ ...base(), maxProofAge }, /maxProofAge/);
 	}
 	assert.equal(defineDPoPProfile({ ...base(), maxProofAge: 1 }).maxProofAge, 1);
@@ -236,18 +292,33 @@ test("nonce secrets are required with nonces on, refused with nonces off, and 32
 	invalid({ ...required, nonceSecrets: ["a".repeat(64)] }, /at least 32/);
 	invalid({ ...required, nonceSecrets: [NONCE_SECRET, new Uint8Array(31)] }, /at least 32/);
 	invalid({ ...base(), nonceSecrets: [NONCE_SECRET] }, /nonce is "off"/);
-	assert.equal(defineDPoPProfile({ ...required, nonceSecrets: [NONCE_SECRET] } as DPoPProfileOptions).nonce, "required");
+	assert.equal(
+		defineDPoPProfile({ ...required, nonceSecrets: [NONCE_SECRET] } as DPoPProfileOptions)
+			.nonce,
+		"required",
+	);
 });
 
 test("a nonce secret is copied, so changing the caller's array later changes nothing", async () => {
 	const secret = new Uint8Array(32).fill(3);
-	const dpop = defineDPoPProfile({ ...base(), nonce: "required", nonceSecrets: [secret], now: () => 0 });
+	const dpop = defineDPoPProfile({
+		...base(),
+		nonce: "required",
+		nonceSecrets: [secret],
+		now: () => 0,
+	});
 	const { key, token } = await bound();
 	const nonce = (
-		await refused(verifyDPoPRequest(request(token, await proofFor(key, token, {}, 0)), dpop), "nonce-missing")
+		await refused(
+			verifyDPoPRequest(request(token, await proofFor(key, token, {}, 0)), dpop),
+			"nonce-missing",
+		)
 	).refusal?.headers["DPoP-Nonce"];
 	secret.fill(4);
-	const result = await verifyDPoPRequest(request(token, await proofFor(key, token, { payload: { nonce } }, 0)), dpop);
+	const result = await verifyDPoPRequest(
+		request(token, await proofFor(key, token, { payload: { nonce } }, 0)),
+		dpop,
+	);
 	assert.equal(result.jkt, key.jkt);
 });
 
@@ -270,10 +341,15 @@ test("SingleProcessReplayStore requires maxEntries, a whole number from 1, and a
 	for (const maxEntries of [undefined, 0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "10"]) {
 		assert.throws(
 			() => new SingleProcessReplayStore({ maxEntries } as never),
-			(error: unknown) => error instanceof AntlionError && error.code === "invalid-options" && /maxEntries/.test(error.message)
+			(error: unknown) =>
+				error instanceof AntlionError &&
+				error.code === "invalid-options" &&
+				/maxEntries/.test(error.message),
 		);
 	}
-	assert.throws(() => new SingleProcessReplayStore({ maxEntries: 1, now: "now" as never }), { code: "invalid-options" });
+	assert.throws(() => new SingleProcessReplayStore({ maxEntries: 1, now: "now" as never }), {
+		code: "invalid-options",
+	});
 });
 
 // Found while moving to Lacewing 3: verifyDPoPRequest trusted a `__brand`
@@ -290,7 +366,9 @@ test("a copied or hand-built DPoP profile is refused as invalid-options, before 
 		{ __brand: "DPoPProfile" },
 	];
 	for (const forged of forgeries) {
-		const error = await refusedSync(() => verifyDPoPRequest(request(token, proof), forged as DPoPProfile));
+		const error = await refusedSync(() =>
+			verifyDPoPRequest(request(token, proof), forged as DPoPProfile),
+		);
 		assert.equal(error.code, "invalid-options");
 		assert.equal(error.refusal, undefined);
 	}
@@ -313,7 +391,7 @@ test("a token profile Lacewing did not build is refused when the DPoP profile is
 				origin: ORIGIN,
 				replay: new SingleProcessReplayStore({ maxEntries: 10 }),
 				nonce: "off",
-			})
+			}),
 		);
 		assert.equal(error.code, "invalid-options");
 		assert.match(error.message, /accessTokenProfile\(\) or defineProfile\(\)/);

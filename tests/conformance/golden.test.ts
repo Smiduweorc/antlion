@@ -8,10 +8,10 @@
  * Lacewing profile.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { calculateJwkThumbprint, importJWK } from "jose";
 import { PROOF_ALGORITHMS } from "../../src/algorithms.js";
@@ -37,11 +37,19 @@ const RFC9449_TOKEN = "Kz~8mXK1EalYznwH-LC-1fBAo.4Ljp~zsPE_NeO.gxU";
 const RFC9449_JKT = "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I";
 
 function expecting(method: string, uri: string): ProofExpectation {
-	return { algorithms: PROOF_ALGORITHMS, legacyDescriptors: [], method, htu: normalizeHtu(uri) as string };
+	return {
+		algorithms: PROOF_ALGORITHMS,
+		legacyDescriptors: [],
+		method,
+		htu: normalizeHtu(uri) as string,
+	};
 }
 
 test("[9449-6.1.1] RFC 9449 figure 13 verifies, and its key's thumbprint is the RFC's jkt", async () => {
-	const proof = await checkProof(RFC9449_FIGURE_13, expecting("GET", "https://resource.example.org/protectedresource"));
+	const proof = await checkProof(
+		RFC9449_FIGURE_13,
+		expecting("GET", "https://resource.example.org/protectedresource"),
+	);
 	assert.equal(proof.jkt, RFC9449_JKT);
 	assert.equal(proof.jti, "e1j3V_bKic8-LAEB");
 	assert.equal(proof.iat, 1562262618);
@@ -54,19 +62,28 @@ test("RFC 9449 figure 13's ath is the SHA-256 of figure 13's token, computed the
 
 test("[9449-4.3.8] [9449-4.3.9] RFC 9449 figure 13 is refused for any other method or URI", async () => {
 	await assert.rejects(
-		checkProof(RFC9449_FIGURE_13, expecting("POST", "https://resource.example.org/protectedresource")),
-		{ code: "htm-mismatch" }
+		checkProof(
+			RFC9449_FIGURE_13,
+			expecting("POST", "https://resource.example.org/protectedresource"),
+		),
+		{ code: "htm-mismatch" },
 	);
 	await assert.rejects(
-		checkProof(RFC9449_FIGURE_13, expecting("GET", "https://resource.example.org/otherresource")),
-		{ code: "htu-mismatch" }
+		checkProof(
+			RFC9449_FIGURE_13,
+			expecting("GET", "https://resource.example.org/otherresource"),
+		),
+		{ code: "htu-mismatch" },
 	);
 });
 
 test("[9449-4.2.5] RFC 9449 figure 2, a token-endpoint proof with no ath, is refused by a resource server", async () => {
 	await assert.rejects(
 		checkProof(RFC9449_FIGURE_2, expecting("POST", "https://server.example.com/token")),
-		(error: unknown) => error instanceof AntlionError && error.code === "malformed-proof" && /ath/.test(error.message)
+		(error: unknown) =>
+			error instanceof AntlionError &&
+			error.code === "malformed-proof" &&
+			/ath/.test(error.message),
 	);
 });
 
@@ -81,14 +98,20 @@ test("the RFC 7638 section 3.1 key hashes to the RFC's thumbprint after a Crypto
 		kid: "2011-04-29",
 	};
 	const key = await importJWK(jwk, "PS256", { extractable: true });
-	assert.equal(await calculateJwkThumbprint(key as CryptoKey, "sha256"), "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs");
+	assert.equal(
+		await calculateJwkThumbprint(key as CryptoKey, "sha256"),
+		"NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs",
+	);
 });
 
 const golden = readdirSync(GOLDEN).sort();
 
 test("the python-cryptography and Nimbus fixtures are all present", () => {
 	const kinds = ["ed25519", "eddsa", "es256", "ps256"];
-	assert.deepEqual(golden, [...kinds.map((k) => `nimbus-${k}.json`), ...kinds.map((k) => `pyca-${k}.json`)]);
+	assert.deepEqual(golden, [
+		...kinds.map((k) => `nimbus-${k}.json`),
+		...kinds.map((k) => `pyca-${k}.json`),
+	]);
 });
 
 for (const file of golden) {

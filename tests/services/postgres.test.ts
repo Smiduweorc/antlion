@@ -3,8 +3,8 @@
  * time passes for real here; there is no clock to swap.
  */
 
-import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
 import pg from "pg";
 import { PostgresReplayStore } from "../../postgres.js";
 import { notAntlion, replayStoreContract } from "../replay-contract.js";
@@ -19,7 +19,9 @@ let tables = 0;
 async function freshTable(): Promise<string> {
 	const table = `${schema}.replay_${tables++}`;
 	// The statement the PostgresReplayStore doc comment tells people to run.
-	await pool.query(`CREATE TABLE ${table} (key text PRIMARY KEY, expires_at timestamptz NOT NULL)`);
+	await pool.query(
+		`CREATE TABLE ${table} (key text PRIMARY KEY, expires_at timestamptz NOT NULL)`,
+	);
 	await pool.query(`CREATE INDEX ON ${table} (expires_at)`);
 	return table;
 }
@@ -34,7 +36,10 @@ replayStoreContract("PostgresReplayStore with pg", {
 	fresh: async () => new PostgresReplayStore({ client: pool, table: await freshTable() }),
 	async broken() {
 		const store = new PostgresReplayStore({ client: pool, table: `${schema}.never_created` });
-		return { store, isBackendError: (cause) => notAntlion(cause) && cause instanceof pg.DatabaseError };
+		return {
+			store,
+			isBackendError: (cause) => notAntlion(cause) && cause instanceof pg.DatabaseError,
+		};
 	},
 	elapse: sleep,
 	shortTtl: 2,
@@ -44,7 +49,7 @@ test("the row Postgres holds expires after the TTL Antlion asked for, on the dat
 	const table = await freshTable();
 	await new PostgresReplayStore({ client: pool, table }).addIfAbsent("jkt:hash", 66);
 	const { rows } = await pool.query<{ ms: number }>(
-		`SELECT extract(epoch FROM expires_at - clock_timestamp()) * 1000 AS ms FROM ${table} WHERE key = 'jkt:hash'`
+		`SELECT extract(epoch FROM expires_at - clock_timestamp()) * 1000 AS ms FROM ${table} WHERE key = 'jkt:hash'`,
 	);
 	const ms = Number(rows[0]?.ms);
 	assert.ok(ms > 65_000 && ms <= 66_000, `expires in ${ms} ms`);
@@ -60,7 +65,10 @@ test("deleteExpired removes expired rows and keeps live ones", async () => {
 	await sleep(300);
 	assert.equal(await store.deleteExpired(), 2);
 	const { rows } = await pool.query<{ key: string }>(`SELECT key FROM ${table}`);
-	assert.deepEqual(rows.map((row) => row.key), ["long"]);
+	assert.deepEqual(
+		rows.map((row) => row.key),
+		["long"],
+	);
 	assert.equal(await store.addIfAbsent("long", 66), false);
 });
 

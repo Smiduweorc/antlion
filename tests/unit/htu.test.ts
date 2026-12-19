@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import fc from "fast-check";
 import { normalizeHtu } from "../../src/htu.js";
 
@@ -43,7 +43,7 @@ test("normalizeHtu is idempotent on every URL it accepts", () => {
 			fc.pre(once !== undefined);
 			assert.equal(normalizeHtu(once), once);
 		}),
-		{ numRuns: 1000 }
+		{ numRuns: 1000 },
 	);
 });
 
@@ -55,6 +55,6 @@ test("normalizeHtu never keeps a query or a fragment", () => {
 			assert.equal(normalized.includes("?"), false);
 			assert.equal(normalized.includes("#"), false);
 		}),
-		{ numRuns: 1000 }
+		{ numRuns: 1000 },
 	);
 });

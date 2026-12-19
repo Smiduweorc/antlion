@@ -25,4 +25,4 @@ every scheduler hiccup. A request refused before any signature costs about
 a sixteenth of one that verifies. A shared store over the network adds its
 round trip to every accepted request, and nothing here measures that.
 
-To reproduce, run `npm run bench`, or the Bench workflow on a GitHub runner.
+To reproduce, run `bun run bench`, or the Bench workflow on a GitHub runner.

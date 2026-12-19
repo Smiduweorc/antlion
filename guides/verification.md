@@ -6,11 +6,11 @@ title: Verification
 
 | Check | Command |
 | --- | --- |
-| Unit, compliance, conformance, properties, attacks, frameworks | `npm test` |
-| Every requirement in `tests/compliance/requirements.json` has a passing test | `npm run compliance` |
-| The built package through its `exports` map | `npm run test:dist` |
-| Mutation testing | `npm run mutation` |
-| Real Redis, Postgres, several processes, a Nimbus client | `npm run test:services` |
+| Unit, compliance, conformance, properties, attacks, frameworks | `bun run test` |
+| Every requirement in `tests/compliance/requirements.json` has a passing test | `bun run compliance` |
+| The built package through its `exports` map | `bun run test:dist` |
+| Mutation testing | `bun run mutation` |
+| Real Redis, Postgres, several processes, a Nimbus client | `bun run test:services` |
 
 `test:services` needs `ANTLION_TEST_REDIS_URL`, `ANTLION_TEST_POSTGRES_URL`,
 a JDK and the Nimbus jars. The CI `services` job sets them up.

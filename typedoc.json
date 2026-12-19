@@ -1,14 +1,34 @@
 {
 	"$schema": "https://typedoc.org/schema.json",
 	"entryPoints": ["index.ts", "legacy.ts", "node.ts", "redis.ts", "postgres.ts"],
-	"projectDocuments": ["guides/*.md", "SECURITY.md", "ADVISORIES.md", "CHANGELOG.md", "NOTICE.md"],
+	"projectDocuments": [
+		"guides/*.md",
+		"SECURITY.md",
+		"ADVISORIES.md",
+		"CHANGELOG.md",
+		"NOTICE.md"
+	],
 	"out": "docs",
 	"includeVersion": true,
 	"excludePrivate": true,
 	"excludeInternal": true,
 	"readme": "README.md",
 	"treatWarningsAsErrors": true,
-	"highlightLanguages": ["bash", "console", "css", "html", "javascript", "json", "jsonc", "json5", "sh", "sql", "tsx", "typescript", "yaml"],
+	"highlightLanguages": [
+		"bash",
+		"console",
+		"css",
+		"html",
+		"javascript",
+		"json",
+		"jsonc",
+		"json5",
+		"sh",
+		"sql",
+		"tsx",
+		"typescript",
+		"yaml"
+	],
 	"navigationLinks": {
 		"GitHub": "https://github.com/Smiduweorc/antlion",
 		"Smiduweorc": "https://smiduweorc.github.io/"

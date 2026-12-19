@@ -55,13 +55,16 @@ export class PostgresReplayStore implements ReplayStore {
 	constructor(options: PostgresReplayStoreOptions) {
 		const { client, table } = options;
 		if (typeof client !== "object" || client === null || typeof client.query !== "function") {
-			throw new AntlionError("invalid-options", "PostgresReplayStore client is required: a pg Pool or Client");
+			throw new AntlionError(
+				"invalid-options",
+				"PostgresReplayStore client is required: a pg Pool or Client",
+			);
 		}
 		const parts = typeof table === "string" ? table.split(".") : [];
 		if (parts.length < 1 || parts.length > 2 || !parts.every((part) => IDENTIFIER.test(part))) {
 			throw new AntlionError(
 				"invalid-options",
-				"PostgresReplayStore table is required, as name or schema.name in letters, digits and underscores"
+				"PostgresReplayStore table is required, as name or schema.name in letters, digits and underscores",
 			);
 		}
 		const quoted = parts.map((part) => `"${part}"`).join(".");
@@ -75,12 +78,15 @@ export class PostgresReplayStore implements ReplayStore {
 	}
 
 	async addIfAbsent(key: string, ttlSeconds: number): Promise<boolean> {
-		const { rowCount } = await this.#client.query(this.#insert, [key, Math.ceil(ttlSeconds * 1000)]);
+		const { rowCount } = await this.#client.query(this.#insert, [
+			key,
+			Math.ceil(ttlSeconds * 1000),
+		]);
 		if (rowCount === 1) return true;
 		if (rowCount === 0) return false;
 		throw new AntlionError(
 			"replay-store-failed",
-			`PostgresReplayStore expected 0 or 1 rows from the insert, received ${String(rowCount)}`
+			`PostgresReplayStore expected 0 or 1 rows from the insert, received ${String(rowCount)}`,
 		);
 	}
 

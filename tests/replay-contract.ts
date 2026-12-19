@@ -5,8 +5,8 @@
  * request rather than letting it through.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { AntlionError, type ReplayStore } from "../index.js";
 import { bound, profile, refused, request, verifyDPoPRequest } from "./helpers.js";
 
@@ -48,7 +48,9 @@ export function replayStoreContract(name: string, subject: ContractSubject): voi
 	test(`${name}: ${RACERS} concurrent adds of one key admit exactly one`, async () => {
 		const store = await subject.fresh();
 		const key = `jkt-${crypto.randomUUID()}:jti`;
-		const results = await Promise.all(Array.from({ length: RACERS }, () => store.addIfAbsent(key, 66)));
+		const results = await Promise.all(
+			Array.from({ length: RACERS }, () => store.addIfAbsent(key, 66)),
+		);
 		assert.equal(results.filter((added) => added === true).length, 1);
 		assert.equal(results.filter((added) => added === false).length, RACERS - 1);
 	});
@@ -63,7 +65,10 @@ export function replayStoreContract(name: string, subject: ContractSubject): voi
 	test(`${name}: a store that fails refuses the request and hands back its own error as the cause`, async () => {
 		const { store, isBackendError } = await subject.broken();
 		const { token, proof } = await bound();
-		const error = await refused(verifyDPoPRequest(request(token, proof), profile({ replay: store })), "replay-store-failed");
+		const error = await refused(
+			verifyDPoPRequest(request(token, proof), profile({ replay: store })),
+			"replay-store-failed",
+		);
 		assert.equal(error.refusal?.status, 401);
 		assert.ok(isBackendError(error.cause), `unexpected cause: ${String(error.cause)}`);
 	});

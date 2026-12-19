@@ -4,11 +4,11 @@
  * refused when it is stale, replayed, or holding another key's token.
  */
 
-import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
 import * as oauth from "oauth4webapi";
-import { startLiveServer, type LiveServer } from "../live-server.js";
 import { ISSUER } from "../helpers.js";
+import { type LiveServer, startLiveServer } from "../live-server.js";
 
 let live: LiveServer;
 before(async () => {
@@ -20,21 +20,42 @@ const client: oauth.Client = { client_id: "antlion-live" };
 const insecure = { [oauth.allowInsecureRequests]: true };
 
 async function obtainToken(handle: oauth.DPoPHandle): Promise<string> {
-	const as: oauth.AuthorizationServer = { issuer: ISSUER, token_endpoint: `${live.origin}/token` };
-	const response = await oauth.clientCredentialsGrantRequest(as, client, oauth.None(), new URLSearchParams(), {
-		DPoP: handle,
-		...insecure,
-	});
+	const as: oauth.AuthorizationServer = {
+		issuer: ISSUER,
+		token_endpoint: `${live.origin}/token`,
+	};
+	const response = await oauth.clientCredentialsGrantRequest(
+		as,
+		client,
+		oauth.None(),
+		new URLSearchParams(),
+		{
+			DPoP: handle,
+			...insecure,
+		},
+	);
 	const tokens = await oauth.processClientCredentialsResponse(as, client, response);
 	assert.equal(tokens.token_type, "dpop");
 	return tokens.access_token;
 }
 
-function call(token: string, handle: oauth.DPoPHandle | undefined, path: string, method = "GET"): Promise<Response> {
-	return oauth.protectedResourceRequest(token, method, new URL(path, live.origin), new Headers(), null, {
-		...(handle === undefined ? {} : { DPoP: handle }),
-		...insecure,
-	});
+function call(
+	token: string,
+	handle: oauth.DPoPHandle | undefined,
+	path: string,
+	method = "GET",
+): Promise<Response> {
+	return oauth.protectedResourceRequest(
+		token,
+		method,
+		new URL(path, live.origin),
+		new Headers(),
+		null,
+		{
+			...(handle === undefined ? {} : { DPoP: handle }),
+			...insecure,
+		},
+	);
 }
 
 for (const alg of ["ES256", "PS256", "Ed25519"] as const) {
@@ -42,7 +63,9 @@ for (const alg of ["ES256", "PS256", "Ed25519"] as const) {
 		const handle = oauth.DPoP(client, await oauth.generateKeyPair(alg));
 		const token = await obtainToken(handle);
 
-		const challenge = await call(token, handle, "/accounts/42").catch((error: unknown) => error);
+		const challenge = await call(token, handle, "/accounts/42").catch(
+			(error: unknown) => error,
+		);
 		assert.ok(oauth.isDPoPNonceError(challenge), String(challenge));
 
 		const first = await call(token, handle, "/accounts/42");

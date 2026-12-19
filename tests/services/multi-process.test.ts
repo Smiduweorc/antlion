@@ -5,12 +5,12 @@
  * to prevent and the reason the in-memory store's name says what it is.
  */
 
-import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { once } from "node:events";
-import { createInterface } from "node:readline";
 import process from "node:process";
+import { createInterface } from "node:readline";
+import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { importKey, newAccessToken } from "lacewing";
 import pg from "pg";
@@ -26,7 +26,9 @@ const run = crypto.randomUUID().replaceAll("-", "");
 const table = `antlion_test_mp_${run}`;
 const pool = new pg.Pool({ connectionString: postgresUrl, max: 1 });
 
-before(() => pool.query(`CREATE TABLE ${table} (key text PRIMARY KEY, expires_at timestamptz NOT NULL)`));
+before(() =>
+	pool.query(`CREATE TABLE ${table} (key text PRIMARY KEY, expires_at timestamptz NOT NULL)`),
+);
 after(async () => {
 	await pool.query(`DROP TABLE ${table}`);
 	await pool.end();
@@ -34,7 +36,10 @@ after(async () => {
 
 /** A token bound to a fresh client key, a proof for it, and the issuer's public key. */
 async function oneProof(): Promise<Pick<WorkerInput, "issuerJwk" | "token" | "proof">> {
-	const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+	const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+		"sign",
+		"verify",
+	]);
 	const key = await clientKey();
 	const token = await newAccessToken()
 		.issuer(ISSUER)
@@ -48,18 +53,29 @@ async function oneProof(): Promise<Pick<WorkerInput, "issuerJwk" | "token" | "pr
 }
 
 /** Start every worker, wait until all are connected, release them together, collect what each said. */
-async function race(store: WorkerInput["store"], url: string, namespace: string): Promise<string[]> {
+async function race(
+	store: WorkerInput["store"],
+	url: string,
+	namespace: string,
+): Promise<string[]> {
 	const input: WorkerInput = { ...(await oneProof()), store, url, namespace };
 	const workers: { child: ChildProcessWithoutNullStreams; lines: AsyncIterator<string> }[] = [];
 	for (let i = 0; i < WORKERS; i++) {
 		const child = spawn(process.execPath, ["--import", "tsx", WORKER, JSON.stringify(input)]);
 		child.stderr.pipe(process.stderr);
-		workers.push({ child, lines: createInterface({ input: child.stdout })[Symbol.asyncIterator]() });
+		workers.push({
+			child,
+			lines: createInterface({ input: child.stdout })[Symbol.asyncIterator](),
+		});
 	}
 	for (const { lines } of workers) assert.equal((await lines.next()).value, "ready");
 	for (const { child } of workers) child.stdin.write("go\n");
-	const outcomes = await Promise.all(workers.map(async ({ lines }) => String((await lines.next()).value)));
-	await Promise.all(workers.map(({ child }) => (child.exitCode === null ? once(child, "exit") : undefined)));
+	const outcomes = await Promise.all(
+		workers.map(async ({ lines }) => String((await lines.next()).value)),
+	);
+	await Promise.all(
+		workers.map(({ child }) => (child.exitCode === null ? once(child, "exit") : undefined)),
+	);
 	for (const { child } of workers) assert.equal(child.exitCode, 0);
 	return outcomes.sort();
 }

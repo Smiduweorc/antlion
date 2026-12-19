@@ -6,15 +6,17 @@
  * them fails.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accessTokenProfile, unsafeCustomKeySource, type KeySource } from "lacewing";
+import { test } from "node:test";
+import { accessTokenProfile, type KeySource, unsafeCustomKeySource } from "lacewing";
+import type { AntlionErrorCode } from "../../index.js";
 import {
 	AUDIENCE,
 	bound,
 	clientKey,
-	issuer,
 	ISSUER,
+	issuer,
+	type ProofParts,
 	profile,
 	proofFor,
 	refused,
@@ -24,12 +26,13 @@ import {
 	T0,
 	tokenFor,
 	verifyDPoPRequest,
-	type ProofParts,
 } from "../helpers.js";
-import type { AntlionErrorCode } from "../../index.js";
 
 /** A Lacewing profile whose key source counts how often the token got that far. */
-function countingTokenProfile(): { token: ReturnType<typeof accessTokenProfile>; lookups: () => number } {
+function countingTokenProfile(): {
+	token: ReturnType<typeof accessTokenProfile>;
+	lookups: () => number;
+} {
 	let lookups = 0;
 	const keys: KeySource = {
 		async getVerificationKey(header) {
@@ -38,24 +41,38 @@ function countingTokenProfile(): { token: ReturnType<typeof accessTokenProfile>;
 		},
 	};
 	return {
-		token: accessTokenProfile({ issuer: ISSUER, audience: AUDIENCE, algorithms: ["ES256"], keys: unsafeCustomKeySource(keys) }),
+		token: accessTokenProfile({
+			issuer: ISSUER,
+			audience: AUDIENCE,
+			algorithms: ["ES256"],
+			keys: unsafeCustomKeySource(keys),
+		}),
 		lookups: () => lookups,
 	};
 }
 
 test("the Authorization header is read before the DPoP header", async () => {
 	const { token } = await bound();
-	await refused(verifyDPoPRequest(request(token, "garbage", { scheme: "Bearer" }), profile()), "bearer-scheme");
+	await refused(
+		verifyDPoPRequest(request(token, "garbage", { scheme: "Bearer" }), profile()),
+		"bearer-scheme",
+	);
 	await refused(verifyDPoPRequest(request(null, null), profile()), "missing-authorization");
 });
 
 test("a proof over the size limit is refused before it is parsed", async () => {
 	const { token } = await bound();
 	const huge = `${"a".repeat(16_381)}.b.c`;
-	const error = await refused(verifyDPoPRequest(request(token, huge), profile()), "malformed-proof");
+	const error = await refused(
+		verifyDPoPRequest(request(token, huge), profile()),
+		"malformed-proof",
+	);
 	assert.match(error.message, /maximum length/);
 	const atLimit = `${"e".repeat(16_380)}.b.c`;
-	const parsed = await refused(verifyDPoPRequest(request(token, atLimit), profile()), "malformed-proof");
+	const parsed = await refused(
+		verifyDPoPRequest(request(token, atLimit), profile()),
+		"malformed-proof",
+	);
 	assert.doesNotMatch(parsed.message, /maximum length/);
 });
 
@@ -76,9 +93,13 @@ test("typ is checked before alg, alg before the key, the key before the claims",
 test("htm is checked before htu, and htu before the signature", async () => {
 	const { key, token } = await bound();
 	const other = await clientKey();
-	const both = await proofFor(key, token, { payload: { htm: "POST", htu: "https://evil.example.com/" } });
+	const both = await proofFor(key, token, {
+		payload: { htm: "POST", htu: "https://evil.example.com/" },
+	});
 	await refused(verifyDPoPRequest(request(token, both), profile()), "htm-mismatch");
-	const [h, p] = (await proofFor(key, token, { payload: { htu: "https://evil.example.com/" } })).split(".");
+	const [h, p] = (
+		await proofFor(key, token, { payload: { htu: "https://evil.example.com/" } })
+	).split(".");
 	const badSignature = await signRaw(other, h as string, p as string);
 	await refused(verifyDPoPRequest(request(token, badSignature), profile()), "htu-mismatch");
 });
@@ -102,23 +123,38 @@ test("the token is verified before the binding, the binding before ath, ath befo
 	const stale = T0 - 3_600_000;
 	// Token refused and everything after it wrong too: token-invalid.
 	await refused(
-		verifyDPoPRequest(request("bad.token.here", await proofFor(thief, token, { payload: { ath: "x" } }, stale)), profile()),
-		"token-invalid"
+		verifyDPoPRequest(
+			request(
+				"bad.token.here",
+				await proofFor(thief, token, { payload: { ath: "x" } }, stale),
+			),
+			profile(),
+		),
+		"token-invalid",
 	);
 	// Wrong key, wrong ath, stale: the binding answers.
 	await refused(
-		verifyDPoPRequest(request(token, await proofFor(thief, token, { payload: { ath: "x" } }, stale)), profile()),
-		"jkt-mismatch"
+		verifyDPoPRequest(
+			request(token, await proofFor(thief, token, { payload: { ath: "x" } }, stale)),
+			profile(),
+		),
+		"jkt-mismatch",
 	);
 	// Right key, wrong ath, stale: ath answers.
 	await refused(
-		verifyDPoPRequest(request(token, await proofFor(holder, token, { payload: { ath: "x" } }, stale)), profile()),
-		"ath-mismatch"
+		verifyDPoPRequest(
+			request(token, await proofFor(holder, token, { payload: { ath: "x" } }, stale)),
+			profile(),
+		),
+		"ath-mismatch",
 	);
 	// Right key and ath, stale, no nonce: freshness answers before the nonce.
 	await refused(
-		verifyDPoPRequest(request(token, await proofFor(holder, token, {}, stale)), profile({ nonce: "required" })),
-		"proof-expired"
+		verifyDPoPRequest(
+			request(token, await proofFor(holder, token, {}, stale)),
+			profile({ nonce: "required" }),
+		),
+		"proof-expired",
 	);
 });
 
@@ -143,8 +179,11 @@ test("the replay store is never consulted for a request that fails any earlier c
 
 	const nonces = spyStore();
 	await refused(
-		verifyDPoPRequest(request(token, await proofFor(holder, token)), profile({ replay: nonces, nonce: "required" })),
-		"nonce-missing"
+		verifyDPoPRequest(
+			request(token, await proofFor(holder, token)),
+			profile({ replay: nonces, nonce: "required" }),
+		),
+		"nonce-missing",
 	);
 	assert.equal(nonces.calls.length, 0);
 

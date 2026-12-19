@@ -5,16 +5,25 @@
  * same boundary it would in production.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import * as oauth from "oauth4webapi";
-import { tokenFor, tokenProfile, URL_, ORIGIN } from "../helpers.js";
-import { AntlionError, defineDPoPProfile, SingleProcessReplayStore, verifyDPoPRequest, type DPoPProfile } from "../../index.js";
+import {
+	AntlionError,
+	type DPoPProfile,
+	defineDPoPProfile,
+	SingleProcessReplayStore,
+	verifyDPoPRequest,
+} from "../../index.js";
+import { ORIGIN, tokenFor, tokenProfile, URL_ } from "../helpers.js";
 
 /** A fetch that answers every request by running Antlion on it. */
 function resourceServer(dpop: DPoPProfile): { fetch: typeof fetch; requests: Request[] } {
 	const requests: Request[] = [];
-	const serve = async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+	const serve = async (
+		input: Parameters<typeof fetch>[0],
+		init?: RequestInit,
+	): Promise<Response> => {
 		const req = new Request(input, init);
 		requests.push(req);
 		try {
@@ -24,7 +33,10 @@ function resourceServer(dpop: DPoPProfile): { fetch: typeof fetch; requests: Req
 				headers.set("DPoP-Nonce", nextNonce);
 				headers.set("Cache-Control", "no-store");
 			}
-			return new Response(JSON.stringify({ sub: token.payload.sub }), { status: 200, headers });
+			return new Response(JSON.stringify({ sub: token.payload.sub }), {
+				status: 200,
+				headers,
+			});
 		} catch (error) {
 			if (error instanceof AntlionError && error.refusal !== undefined) {
 				return new Response(null, error.refusal);
@@ -36,10 +48,18 @@ function resourceServer(dpop: DPoPProfile): { fetch: typeof fetch; requests: Req
 }
 
 function dpopProfile(nonce: "off" | "required"): DPoPProfile {
-	const common = { token: tokenProfile(), origin: ORIGIN, replay: new SingleProcessReplayStore({ maxEntries: 100 }) };
+	const common = {
+		token: tokenProfile(),
+		origin: ORIGIN,
+		replay: new SingleProcessReplayStore({ maxEntries: 100 }),
+	};
 	return nonce === "off"
 		? defineDPoPProfile({ ...common, nonce })
-		: defineDPoPProfile({ ...common, nonce, nonceSecrets: [crypto.getRandomValues(new Uint8Array(32))] });
+		: defineDPoPProfile({
+				...common,
+				nonce,
+				nonceSecrets: [crypto.getRandomValues(new Uint8Array(32))],
+			});
 }
 
 const client: oauth.Client = { client_id: "antlion-interop" };
@@ -51,17 +71,31 @@ for (const alg of ["ES256", "PS256", "Ed25519"] as const) {
 		const token = await tokenFor(await handle.calculateThumbprint());
 		const server = resourceServer(dpopProfile("off"));
 		for (const method of ["GET", "POST"]) {
-			const response = await oauth.protectedResourceRequest(token, method, new URL(`${URL_}?page=1`), new Headers(), null, {
-				DPoP: handle,
-				[oauth.customFetch]: server.fetch,
-			});
+			const response = await oauth.protectedResourceRequest(
+				token,
+				method,
+				new URL(`${URL_}?page=1`),
+				new Headers(),
+				null,
+				{
+					DPoP: handle,
+					[oauth.customFetch]: server.fetch,
+				},
+			);
 			assert.equal(response.status, 200, `${alg} ${method}`);
 			assert.deepEqual(await response.json(), { sub: "user-42" });
 		}
 		const header = JSON.parse(
-			Buffer.from((server.requests[0]?.headers.get("dpop") ?? "").split(".")[0] as string, "base64url").toString()
+			Buffer.from(
+				(server.requests[0]?.headers.get("dpop") ?? "").split(".")[0] as string,
+				"base64url",
+			).toString(),
 		) as { alg: string };
-		assert.equal(header.alg, alg, "oauth4webapi writes Ed25519 proofs as alg Ed25519, never EdDSA");
+		assert.equal(
+			header.alg,
+			alg,
+			"oauth4webapi writes Ed25519 proofs as alg Ed25519, never EdDSA",
+		);
 	});
 }
 
@@ -95,7 +129,9 @@ test("[9449-7.2.1] a DPoP-bound token sent by oauth4webapi as Bearer is refused"
 	const token = await tokenFor(await handle.calculateThumbprint());
 	const server = resourceServer(dpopProfile("off"));
 	const error = await oauth
-		.protectedResourceRequest(token, "GET", new URL(URL_), new Headers(), null, { [oauth.customFetch]: server.fetch })
+		.protectedResourceRequest(token, "GET", new URL(URL_), new Headers(), null, {
+			[oauth.customFetch]: server.fetch,
+		})
 		.catch((e: unknown) => e);
 	assert.ok(error instanceof oauth.WWWAuthenticateChallengeError, String(error));
 	assert.equal(error.status, 401);

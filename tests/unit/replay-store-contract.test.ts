@@ -1,6 +1,6 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SingleProcessReplayStore, type AntlionError } from "../../index.js";
+import { test } from "node:test";
+import { type AntlionError, SingleProcessReplayStore } from "../../index.js";
 import { T0 } from "../helpers.js";
 import { replayStoreContract } from "../replay-contract.js";
 
@@ -13,7 +13,10 @@ replayStoreContract("SingleProcessReplayStore", {
 	async broken() {
 		const store = new SingleProcessReplayStore({ maxEntries: 1, now: () => now });
 		await store.addIfAbsent("fills-it", 66);
-		return { store, isBackendError: (cause) => (cause as AntlionError).code === "replay-store-full" };
+		return {
+			store,
+			isBackendError: (cause) => (cause as AntlionError).code === "replay-store-full",
+		};
 	},
 	async elapse(ms) {
 		now += ms;

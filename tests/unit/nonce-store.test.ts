@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import fc from "fast-check";
 import { AntlionError, SingleProcessReplayStore } from "../../index.js";
 import { decodeCanonical } from "../../src/base64url.js";
@@ -29,12 +29,20 @@ test("a nonce carries its issue second in its first eight bytes, big-endian", as
 test("a nonce issued and checked at any pair of instants is accepted exactly inside the window", async () => {
 	const nonces = new Nonces([SECRET], "https://api.example.com", 30, 5);
 	await fc.assert(
-		fc.asyncProperty(fc.integer({ min: 0, max: 10_000_000 }), fc.integer({ min: -60_000, max: 60_000 }), async (issuedAt, delta) => {
-			const nonce = await nonces.issue(T + issuedAt);
-			const age = Math.floor((T + issuedAt + delta) / 1000) - Math.floor((T + issuedAt) / 1000);
-			assert.equal(await nonces.check(nonce, T + issuedAt + delta), age <= 30 && age >= -5);
-		}),
-		{ numRuns: 300 }
+		fc.asyncProperty(
+			fc.integer({ min: 0, max: 10_000_000 }),
+			fc.integer({ min: -60_000, max: 60_000 }),
+			async (issuedAt, delta) => {
+				const nonce = await nonces.issue(T + issuedAt);
+				const age =
+					Math.floor((T + issuedAt + delta) / 1000) - Math.floor((T + issuedAt) / 1000);
+				assert.equal(
+					await nonces.check(nonce, T + issuedAt + delta),
+					age <= 30 && age >= -5,
+				);
+			},
+		),
+		{ numRuns: 300 },
 	);
 });
 
@@ -44,7 +52,7 @@ test("any string that is not an issued nonce checks false", async () => {
 		fc.asyncProperty(fc.string({ maxLength: 80 }), async (value) => {
 			assert.equal(await nonces.check(value, T), false);
 		}),
-		{ numRuns: 300 }
+		{ numRuns: 300 },
 	);
 });
 
@@ -65,10 +73,18 @@ test("SingleProcessReplayStore refuses to forget a live key when full, and says 
 	const store = new SingleProcessReplayStore({ maxEntries: 2, now: () => now });
 	await store.addIfAbsent("a", 10);
 	await store.addIfAbsent("b", 10);
-	await assert.rejects(store.addIfAbsent("c", 10), (error: unknown) =>
-		error instanceof AntlionError && error.code === "replay-store-full" && error.refusal === undefined
+	await assert.rejects(
+		store.addIfAbsent("c", 10),
+		(error: unknown) =>
+			error instanceof AntlionError &&
+			error.code === "replay-store-full" &&
+			error.refusal === undefined,
 	);
-	assert.equal(await store.addIfAbsent("a", 10), false, "a full store still answers for keys it holds");
+	assert.equal(
+		await store.addIfAbsent("a", 10),
+		false,
+		"a full store still answers for keys it holds",
+	);
 	now = 10_000;
 	assert.equal(await store.addIfAbsent("c", 10), true);
 	assert.equal(store.size, 1);
@@ -114,10 +130,13 @@ test("SingleProcessReplayStore matches a model under random adds and clock moves
 		fc.asyncProperty(
 			fc.array(
 				fc.oneof(
-					fc.record({ add: fc.constantFrom("a", "b", "c", "d"), ttl: fc.integer({ min: 1, max: 5 }) }),
-					fc.record({ advance: fc.integer({ min: 0, max: 4_000 }) })
+					fc.record({
+						add: fc.constantFrom("a", "b", "c", "d"),
+						ttl: fc.integer({ min: 1, max: 5 }),
+					}),
+					fc.record({ advance: fc.integer({ min: 0, max: 4_000 }) }),
 				),
-				{ maxLength: 60 }
+				{ maxLength: 60 },
 			),
 			async (steps) => {
 				let now = 0;
@@ -132,9 +151,9 @@ test("SingleProcessReplayStore matches a model under random adds and clock moves
 					assert.equal(await store.addIfAbsent(step.add, step.ttl), !live);
 					if (!live) model.set(step.add, now + step.ttl * 1000);
 				}
-			}
+			},
 		),
-		{ numRuns: 300 }
+		{ numRuns: 300 },
 	);
 });
 

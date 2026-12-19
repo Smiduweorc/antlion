@@ -72,7 +72,7 @@ export class AntlionError extends Error {
 	constructor(
 		code: AntlionErrorCode,
 		message: string,
-		options: { cause?: unknown; refusal?: DPoPRefusal } = {}
+		options: { cause?: unknown; refusal?: DPoPRefusal } = {},
 	) {
 		super(PREFIX + message, "cause" in options ? { cause: options.cause } : undefined);
 		this.code = code;

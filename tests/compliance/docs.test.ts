@@ -4,14 +4,17 @@
  * warning is edited away.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { DPOP_REQUEST_HEADERS, DPOP_RESPONSE_HEADERS } from "../../index.js";
 
-const README = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "README.md"), "utf8");
+const README = readFileSync(
+	join(dirname(fileURLToPath(import.meta.url)), "..", "..", "README.md"),
+	"utf8",
+);
 const THREAT_MODEL = readFileSync(
 	join(dirname(fileURLToPath(import.meta.url)), "..", "..", "guides", "threat-model.md"),
 	"utf8",
@@ -57,15 +60,18 @@ test("TypeDoc includes every markdown document in the repo", () => {
 	const covered = (path: string): boolean =>
 		config.projectDocuments.some((entry) =>
 			entry.endsWith("/*.md")
-				? path.startsWith(entry.slice(0, -"*.md".length)) && !path.slice(entry.length - 4).includes("/")
-				: entry === path
+				? path.startsWith(entry.slice(0, -"*.md".length)) &&
+					!path.slice(entry.length - 4).includes("/")
+				: entry === path,
 		);
-	// Written by `npm run compliance` and gitignored: a fresh checkout has no
-	// copy, so listing it would break `npm run docs`.
+	// Written by `bun run compliance` and gitignored: a fresh checkout has no
+	// copy, so listing it would break `bun run docs`.
 	const generated = new Set(["compliance-report.md"]);
 	const documents = [
 		...readdirSync(ROOT).filter((name) => name.endsWith(".md")),
-		...readdirSync(join(ROOT, "guides")).filter((name) => name.endsWith(".md")).map((name) => `guides/${name}`),
+		...readdirSync(join(ROOT, "guides"))
+			.filter((name) => name.endsWith(".md"))
+			.map((name) => `guides/${name}`),
 	];
 	for (const path of documents) {
 		if (path === config.readme || generated.has(path)) continue;

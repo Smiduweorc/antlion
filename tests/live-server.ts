@@ -12,7 +12,12 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { calculateJwkThumbprint, decodeProtectedHeader, type JWK } from "jose";
 import { newAccessToken } from "lacewing";
-import { AntlionError, defineDPoPProfile, SingleProcessReplayStore, verifyDPoPRequest } from "../index.js";
+import {
+	AntlionError,
+	defineDPoPProfile,
+	SingleProcessReplayStore,
+	verifyDPoPRequest,
+} from "../index.js";
 import { fromNodeRequest } from "../node.js";
 import { AUDIENCE, ISSUER, issuer, NONCE_SECRET, tokenProfile } from "./helpers.js";
 
@@ -26,9 +31,12 @@ export interface LiveServer {
 
 async function issueToken(req: IncomingMessage, res: ServerResponse): Promise<void> {
 	const proof = req.headersDistinct.dpop?.[0];
-	const jwk = proof === undefined ? undefined : (decodeProtectedHeader(proof).jwk as JWK | undefined);
+	const jwk =
+		proof === undefined ? undefined : (decodeProtectedHeader(proof).jwk as JWK | undefined);
 	if (jwk === undefined) {
-		res.writeHead(400, { "content-type": "application/json" }).end(JSON.stringify({ error: "invalid_dpop_proof" }));
+		res.writeHead(400, { "content-type": "application/json" }).end(
+			JSON.stringify({ error: "invalid_dpop_proof" }),
+		);
 		return;
 	}
 	const token = await newAccessToken()
@@ -82,6 +90,9 @@ export async function startLiveServer(): Promise<LiveServer> {
 	return {
 		origin,
 		seen,
-		close: () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve()))),
+		close: () =>
+			new Promise((resolve, reject) =>
+				server.close((error) => (error ? reject(error) : resolve())),
+			),
 	};
 }

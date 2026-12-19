@@ -53,7 +53,12 @@ export class RedisReplayStore implements ReplayStore {
 		const { client, prefix } = options;
 		// `call` first: ioredis also has a `sendCommand`, which takes a Command
 		// object rather than an array.
-		if (typeof client === "object" && client !== null && "call" in client && typeof client.call === "function") {
+		if (
+			typeof client === "object" &&
+			client !== null &&
+			"call" in client &&
+			typeof client.call === "function"
+		) {
 			this.#send = ([command, ...args]) => client.call(command as string, args);
 		} else if (
 			typeof client === "object" &&
@@ -65,11 +70,14 @@ export class RedisReplayStore implements ReplayStore {
 		} else {
 			throw new AntlionError(
 				"invalid-options",
-				"RedisReplayStore client is required: an ioredis client (call) or a node-redis client (sendCommand)"
+				"RedisReplayStore client is required: an ioredis client (call) or a node-redis client (sendCommand)",
 			);
 		}
 		if (typeof prefix !== "string" || prefix === "") {
-			throw new AntlionError("invalid-options", "RedisReplayStore prefix is required, such as \"dpop:\"");
+			throw new AntlionError(
+				"invalid-options",
+				'RedisReplayStore prefix is required, such as "dpop:"',
+			);
 		}
 		this.#prefix = prefix;
 	}
@@ -81,7 +89,7 @@ export class RedisReplayStore implements ReplayStore {
 		if (reply === null) return false;
 		throw new AntlionError(
 			"replay-store-failed",
-			`RedisReplayStore expected "OK" or null from SET NX, received ${typeof reply}`
+			`RedisReplayStore expected "OK" or null from SET NX, received ${typeof reply}`,
 		);
 	}
 }

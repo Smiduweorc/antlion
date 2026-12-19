@@ -1,7 +1,7 @@
 /**
  * The DPoP proof itself (RFC 9449 sections 4.2 and 4.3).
  *
- * This is the only module that imports `EmbeddedJWK`, and ESLint refuses it
+ * This is the only module that imports `EmbeddedJWK`, and Biome refuses it
  * anywhere else. Verifying against a key the JWT carries in its own header
  * is right for a proof and a forgery for anything else, so the access token
  * never comes near this file.
@@ -13,7 +13,7 @@
  */
 
 import { calculateJwkThumbprint, compactVerify, EmbeddedJWK } from "jose";
-import { getAlgorithmProperties, parseJsonObject, type AlgorithmInfo } from "lacewing/extension";
+import { type AlgorithmInfo, getAlgorithmProperties, parseJsonObject } from "lacewing/extension";
 import { decodeCanonical } from "./base64url.js";
 import { AntlionError } from "./errors.js";
 import { normalizeHtu } from "./htu.js";
@@ -75,7 +75,7 @@ function decodeJsonObject(segment: string, what: string): Record<string, unknown
 		throw new AntlionError(
 			"malformed-proof",
 			`DPoP proof ${what} is not a JSON object, or names a member twice`,
-			{ cause }
+			{ cause },
 		);
 	}
 }
@@ -113,7 +113,7 @@ function checkKey(jwk: unknown, alg: string, legacy: readonly AlgorithmInfo[]): 
 	if (expected.kty === "RSA" && modulusBits(key.n) < expected.minKeyBits) {
 		throw new AntlionError(
 			"proof-key",
-			`DPoP proof jwk RSA modulus is malformed or under ${expected.minKeyBits} bits`
+			`DPoP proof jwk RSA modulus is malformed or under ${expected.minKeyBits} bits`,
 		);
 	}
 	if (key.alg !== undefined && key.alg !== alg) {
@@ -144,7 +144,8 @@ export async function checkProof(proof: string, expected: ProofExpectation): Pro
 		throw malformed("DPoP proof signature is not canonical base64url");
 	}
 
-	if (!isDPoPTyp(header.typ)) throw new AntlionError("proof-typ", "DPoP proof typ is not dpop+jwt");
+	if (!isDPoPTyp(header.typ))
+		throw new AntlionError("proof-typ", "DPoP proof typ is not dpop+jwt");
 	const alg = header.alg;
 	if (typeof alg !== "string" || !expected.algorithms.includes(alg)) {
 		throw new AntlionError("proof-algorithm", "DPoP proof alg is not accepted");

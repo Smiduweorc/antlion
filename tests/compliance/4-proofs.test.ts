@@ -4,8 +4,8 @@
  * thing in an otherwise valid request.
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
 	ath,
 	bound,
@@ -27,16 +27,34 @@ import {
 
 test("[9449-4.1.1] [9449-4.3.2] a DPoP header that is not a compact JWS is refused", async () => {
 	const { token } = await bound();
-	for (const value of ["not-a-jwt", "a.b", "a.b.c.d", "a..c", "eyJ.eyJ.sig with space", "a.b.c="]) {
+	for (const value of [
+		"not-a-jwt",
+		"a.b",
+		"a.b.c.d",
+		"a..c",
+		"eyJ.eyJ.sig with space",
+		"a.b.c=",
+	]) {
 		await refused(verifyDPoPRequest(request(token, value), profile()), "malformed-proof");
 	}
 });
 
 test("[9449-4.3.2] a proof whose header or payload is not a JSON object is refused", async () => {
 	const { key, token } = await bound();
-	const payload = encodeJson({ jti: "j", htm: "GET", htu: URL_, iat: T0 / 1000, ath: await ath(token) });
+	const payload = encodeJson({
+		jti: "j",
+		htm: "GET",
+		htu: URL_,
+		iat: T0 / 1000,
+		ath: await ath(token),
+	});
 	const header = { typ: "dpop+jwt", alg: "ES256", jwk: key.jwk };
-	for (const badHeader of [encodeJson([header]), encodeJson("dpop+jwt"), encodeJson(null), "bm90IGpzb24"]) {
+	for (const badHeader of [
+		encodeJson([header]),
+		encodeJson("dpop+jwt"),
+		encodeJson(null),
+		"bm90IGpzb24",
+	]) {
 		const proof = await signRaw(key, badHeader, payload);
 		await refused(verifyDPoPRequest(request(token, proof), profile()), "malformed-proof");
 	}
@@ -87,7 +105,18 @@ test("[9449-4.2.1] typ is read the RFC 7515 way: any case, application/ prefix o
 
 test("[9449-4.2.2] [9449-4.3.5] [9449-11.6.1] none, HMAC and algorithms outside the FAPI set are refused", async () => {
 	const { key, token } = await bound();
-	for (const alg of ["none", "None", "HS256", "RS256", "ES384", "ES512", "PS384", "es256", "", 7]) {
+	for (const alg of [
+		"none",
+		"None",
+		"HS256",
+		"RS256",
+		"ES384",
+		"ES512",
+		"PS384",
+		"es256",
+		"",
+		7,
+	]) {
 		const proof = await proofFor(key, token, { header: { alg } });
 		await refused(verifyDPoPRequest(request(token, proof), profile()), "proof-algorithm");
 	}
@@ -105,7 +134,9 @@ test("[9449-4.3.5] a real ES384 proof, correctly signed, is refused because ES38
 test("[9449-4.2.3] [9449-4.3.7] a jwk carrying any private member is refused", async () => {
 	const { key, token } = await bound();
 	for (const member of ["d", "p", "q", "dp", "dq", "qi", "oth", "k"]) {
-		const proof = await proofFor(key, token, { header: { jwk: { ...key.jwk, [member]: "AAAA" } } });
+		const proof = await proofFor(key, token, {
+			header: { jwk: { ...key.jwk, [member]: "AAAA" } },
+		});
 		await refused(verifyDPoPRequest(request(token, proof), profile()), "proof-key");
 	}
 });
@@ -144,7 +175,7 @@ test("[9449-4.2.4] [9449-4.3.3] claims of the wrong type are refused", async () 
 	// JSON has no Infinity or NaN, but a huge exponent parses to Infinity.
 	const header = { typ: "dpop+jwt", alg: "ES256", jwk: key.jwk };
 	const payload = Buffer.from(
-		`{"jti":"j","htm":"GET","htu":"${URL_}","iat":1e400,"ath":"${await ath(token)}"}`
+		`{"jti":"j","htm":"GET","htu":"${URL_}","iat":1e400,"ath":"${await ath(token)}"}`,
 	).toString("base64url");
 	const infinite = await signRaw(key, header, payload);
 	await refused(verifyDPoPRequest(request(token, infinite), profile()), "malformed-proof");
@@ -166,7 +197,10 @@ test("[9449-4.3.1] two DPoP headers are refused", async () => {
 
 test("[9449-4.3.1] two copies of the same DPoP header are refused too", async () => {
 	const { token, proof } = await bound();
-	await refused(verifyDPoPRequest(request(token, proof, { headers: [["dpop", proof]] }), profile()), "duplicate-proof");
+	await refused(
+		verifyDPoPRequest(request(token, proof, { headers: [["dpop", proof]] }), profile()),
+		"duplicate-proof",
+	);
 });
 
 test("[9449-4.3.6] a proof whose signature does not verify under its own jwk is refused", async () => {
@@ -183,7 +217,7 @@ test("[9449-4.3.6] a proof whose signature does not verify under its own jwk is 
 	claims.jti = "swapped";
 	await refused(
 		verifyDPoPRequest(request(token, `${h}.${encodeJson(claims)}.${s}`), profile()),
-		"proof-signature"
+		"proof-signature",
 	);
 });
 
@@ -222,7 +256,10 @@ test("[9449-4.3.9] htu must name this request's URI", async () => {
 test("[9449-4.3.9] the query and fragment are ignored on both sides", async () => {
 	const { key, token } = await bound();
 	const proof = await proofFor(key, token, { payload: { htu: `${URL_}?page=2#top` } });
-	const result = await verifyDPoPRequest(request(token, proof, { url: `${URL_}?page=3` }), profile());
+	const result = await verifyDPoPRequest(
+		request(token, proof, { url: `${URL_}?page=3` }),
+		profile(),
+	);
 	assert.equal(result.jkt, key.jkt);
 });
 
@@ -242,12 +279,15 @@ test("[9449-4.3.13] htu is compared after RFC 3986 syntax- and scheme-based norm
 		assert.equal(result.jkt, key.jkt, htu);
 	}
 	const encoded = await proofFor(key, token, { payload: { htu: `${ORIGIN}/a%2fb` } });
-	const lower = await verifyDPoPRequest(request(token, encoded, { url: `${ORIGIN}/a%2Fb` }), profile());
+	const lower = await verifyDPoPRequest(
+		request(token, encoded, { url: `${ORIGIN}/a%2Fb` }),
+		profile(),
+	);
 	assert.equal(lower.jkt, key.jkt, "percent-escape hex digits compare case-insensitively");
 	const slash = await proofFor(key, token, { payload: { htu: `${ORIGIN}/a/b` } });
 	await refused(
 		verifyDPoPRequest(request(token, slash, { url: `${ORIGIN}/a%2Fb` }), profile()),
-		"htu-mismatch"
+		"htu-mismatch",
 	);
 });
 
@@ -255,8 +295,12 @@ test("[9449-4.3.10] with nonces on, a nonce this server did not issue is refused
 	const { key, token } = await bound();
 	const dpop = profile({ nonce: "required" });
 	const other = profile({ nonce: "required", nonceSecrets: [new Uint8Array(32).fill(9)] });
-	const foreign = (await refused(verifyDPoPRequest(request(token, await proofFor(key, token)), other), "nonce-missing"))
-		.refusal?.headers["DPoP-Nonce"] as string;
+	const foreign = (
+		await refused(
+			verifyDPoPRequest(request(token, await proofFor(key, token)), other),
+			"nonce-missing",
+		)
+	).refusal?.headers["DPoP-Nonce"] as string;
 	for (const nonce of [foreign, "made-up", "", 12, `${foreign}x`]) {
 		const proof = await proofFor(key, token, { payload: { nonce } });
 		await refused(verifyDPoPRequest(request(token, proof), dpop), "nonce-invalid");
@@ -266,9 +310,15 @@ test("[9449-4.3.10] with nonces on, a nonce this server did not issue is refused
 test("[9449-4.3.10] with nonces on, a nonce this server issued is accepted", async () => {
 	const { key, token } = await bound();
 	const dpop = profile({ nonce: "required" });
-	const challenge = await refused(verifyDPoPRequest(request(token, await proofFor(key, token)), dpop), "nonce-missing");
+	const challenge = await refused(
+		verifyDPoPRequest(request(token, await proofFor(key, token)), dpop),
+		"nonce-missing",
+	);
 	const nonce = challenge.refusal?.headers["DPoP-Nonce"] as string;
-	const result = await verifyDPoPRequest(request(token, await proofFor(key, token, { payload: { nonce } })), dpop);
+	const result = await verifyDPoPRequest(
+		request(token, await proofFor(key, token, { payload: { nonce } })),
+		dpop,
+	);
 	assert.equal(result.jkt, key.jkt);
 });
 
@@ -290,7 +340,7 @@ test("[9449-4.3.12] ath must be the hash of the token presented with it", async 
 	const otherToken = await tokenFor(key.jkt);
 	const proof = await proofFor(key, token, { payload: { ath: await ath(otherToken) } });
 	await refused(verifyDPoPRequest(request(token, proof), profile()), "ath-mismatch");
-	for (const bad of ["x", (await ath(token)).toLowerCase() + "A", `${await ath(token)}=`]) {
+	for (const bad of ["x", `${(await ath(token)).toLowerCase()}A`, `${await ath(token)}=`]) {
 		const other = await proofFor(key, token, { payload: { ath: bad } });
 		await refused(verifyDPoPRequest(request(token, other), profile()), "ath-mismatch");
 	}
@@ -301,15 +351,17 @@ test("[9449-4.3.12] a token bound to one key and a proof signed by another are r
 	const thief = await clientKey();
 	const token = await tokenFor(holder.jkt);
 	const proof = await proofFor(thief, token);
-	const error = await refused(verifyDPoPRequest(request(token, proof), profile()), "jkt-mismatch");
+	const error = await refused(
+		verifyDPoPRequest(request(token, proof), profile()),
+		"jkt-mismatch",
+	);
 	assert.match(error.refusal?.headers["WWW-Authenticate"] ?? "", /error="invalid_token"/);
 });
 
 test("[9449-8.2.3] a nonce secret under 32 bytes is refused, so nonces stay unguessable", () => {
-	assert.throws(
-		() => profile({ nonce: "required", nonceSecrets: [NONCE_SECRET.slice(0, 31)] }),
-		{ code: "invalid-options" }
-	);
+	assert.throws(() => profile({ nonce: "required", nonceSecrets: [NONCE_SECRET.slice(0, 31)] }), {
+		code: "invalid-options",
+	});
 });
 
 test("a header naming another key, or asking for JWS extensions, is refused", async () => {
@@ -326,7 +378,10 @@ test("a header naming another key, or asking for JWS extensions, is refused", as
 	};
 	for (const [parameter, value] of Object.entries(values)) {
 		const proof = await proofFor(key, token, { header: { [parameter]: value } });
-		const error = await refused(verifyDPoPRequest(request(token, proof), profile()), "malformed-proof");
+		const error = await refused(
+			verifyDPoPRequest(request(token, proof), profile()),
+			"malformed-proof",
+		);
 		assert.match(error.message, /forbidden parameter/, parameter);
 	}
 });
@@ -342,17 +397,34 @@ test("[9449-4.3.2] a proof that names a header or claim member twice is refused,
 	const header = `{"typ":"dpop+jwt","alg":"ES256","jwk":${JSON.stringify(key.jwk)}}`;
 	const claims = `"jti":"j","htm":"GET","iat":${T0 / 1000},"ath":"${await ath(token)}"`;
 	const cases: [string, string][] = [
-		[`{"typ":"dpop+jwt","alg":"ES256","alg":"ES256","jwk":${JSON.stringify(key.jwk)}}`, `{${claims},"htu":"${URL_}"}`],
-		[`{"typ":"dpop+jwt","alg":"ES256","jwk":{"kty":"EC","kty":"EC","crv":"P-256","x":"${key.jwk.x}","y":"${key.jwk.y}"}}`, `{${claims},"htu":"${URL_}"}`],
+		[
+			`{"typ":"dpop+jwt","alg":"ES256","alg":"ES256","jwk":${JSON.stringify(key.jwk)}}`,
+			`{${claims},"htu":"${URL_}"}`,
+		],
+		[
+			`{"typ":"dpop+jwt","alg":"ES256","jwk":{"kty":"EC","kty":"EC","crv":"P-256","x":"${key.jwk.x}","y":"${key.jwk.y}"}}`,
+			`{${claims},"htu":"${URL_}"}`,
+		],
 		[header, `{${claims},"htu":"https://evil.example.com/","htu":"${URL_}"}`],
 		[header, `{${claims},"htu":"https://evil.example.com/","\\u0068tu":"${URL_}"}`],
 	];
 	for (const [h, p] of cases) {
-		const proof = await signRaw(key, Buffer.from(h).toString("base64url"), Buffer.from(p).toString("base64url"));
-		const error = await refused(verifyDPoPRequest(request(token, proof), profile()), "malformed-proof");
+		const proof = await signRaw(
+			key,
+			Buffer.from(h).toString("base64url"),
+			Buffer.from(p).toString("base64url"),
+		);
+		const error = await refused(
+			verifyDPoPRequest(request(token, proof), profile()),
+			"malformed-proof",
+		);
 		assert.match(error.message, /names a member twice/);
 		assert.equal((error.cause as { code?: string }).code, "JWT_INVALID");
 	}
-	const single = await signRaw(key, Buffer.from(header).toString("base64url"), Buffer.from(`{${claims},"htu":"${URL_}"}`).toString("base64url"));
+	const single = await signRaw(
+		key,
+		Buffer.from(header).toString("base64url"),
+		Buffer.from(`{${claims},"htu":"${URL_}"}`).toString("base64url"),
+	);
 	assert.equal((await verifyDPoPRequest(request(token, single), profile())).jkt, key.jkt);
 });

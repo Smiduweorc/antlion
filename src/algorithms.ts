@@ -9,7 +9,12 @@ import type { AlgorithmInfo } from "lacewing/extension";
  * curve and minimum size for each name come from Lacewing's algorithm table through
  * `lacewing/extension`, so the two packages cannot disagree about them.
  */
-export const PROOF_ALGORITHMS: readonly string[] = Object.freeze(["ES256", "PS256", "EdDSA", "Ed25519"]);
+export const PROOF_ALGORITHMS: readonly string[] = Object.freeze([
+	"ES256",
+	"PS256",
+	"EdDSA",
+	"Ed25519",
+]);
 
 declare const legacyBrand: unique symbol;
 

@@ -12,9 +12,9 @@
 const PERCENT_ESCAPE = /%[0-9A-Fa-f]{2}/g;
 const UNRESERVED = /^[A-Za-z0-9\-._~]$/;
 
-function normalizeEscape(escape: string): string {
-	const char = String.fromCharCode(parseInt(escape.slice(1), 16));
-	return UNRESERVED.test(char) ? char : escape.toUpperCase();
+function normalizeEscape(sequence: string): string {
+	const char = String.fromCharCode(parseInt(sequence.slice(1), 16));
+	return UNRESERVED.test(char) ? char : sequence.toUpperCase();
 }
 
 /**

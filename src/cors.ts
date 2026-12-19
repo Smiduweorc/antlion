@@ -8,4 +8,7 @@
 export const DPOP_REQUEST_HEADERS: readonly string[] = Object.freeze(["Authorization", "DPoP"]);
 
 /** For `Access-Control-Expose-Headers`: the client has to be allowed to read these. */
-export const DPOP_RESPONSE_HEADERS: readonly string[] = Object.freeze(["WWW-Authenticate", "DPoP-Nonce"]);
+export const DPOP_RESPONSE_HEADERS: readonly string[] = Object.freeze([
+	"WWW-Authenticate",
+	"DPoP-Nonce",
+]);

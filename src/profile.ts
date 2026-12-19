@@ -1,6 +1,6 @@
 import type { DurationSeconds, ExpectedJwtProfile } from "lacewing";
-import { isVerificationProfile, parseDuration, type AlgorithmInfo } from "lacewing/extension";
-import { PROOF_ALGORITHMS, type LegacyProofAlgorithm } from "./algorithms.js";
+import { type AlgorithmInfo, isVerificationProfile, parseDuration } from "lacewing/extension";
+import { type LegacyProofAlgorithm, PROOF_ALGORITHMS } from "./algorithms.js";
 import { AntlionError } from "./errors.js";
 import { legacyRS256Proofs } from "./legacy.js";
 import { Nonces } from "./nonce.js";
@@ -123,7 +123,8 @@ function invalid(message: string, cause?: unknown): AntlionError {
 }
 
 function checkOrigin(origin: unknown): string {
-	if (typeof origin !== "string") throw invalid("origin is required, as \"https://api.example.com\"");
+	if (typeof origin !== "string")
+		throw invalid('origin is required, as "https://api.example.com"');
 	let url: URL;
 	try {
 		url = new URL(origin);
@@ -144,7 +145,7 @@ function checkMaxProofAge(value: number | string | undefined): DurationSeconds {
 	try {
 		seconds = parseDuration(value ?? DEFAULT_MAX_PROOF_AGE_SECONDS);
 	} catch (cause) {
-		throw invalid("maxProofAge must be whole seconds or a string like \"30s\"", cause);
+		throw invalid('maxProofAge must be whole seconds or a string like "30s"', cause);
 	}
 	if (seconds < 1 || seconds > MAX_PROOF_AGE_CAP_SECONDS) {
 		throw invalid(`maxProofAge must be between 1 and ${MAX_PROOF_AGE_CAP_SECONDS} seconds`);
@@ -171,22 +172,25 @@ function checkAlgorithms(legacy: readonly LegacyProofAlgorithm[] | undefined): {
 		names.add(entry.name);
 		descriptors.add(entry.lacewing);
 	}
-	return { algorithms: Object.freeze([...names]), legacyDescriptors: Object.freeze([...descriptors]) };
+	return {
+		algorithms: Object.freeze([...names]),
+		legacyDescriptors: Object.freeze([...descriptors]),
+	};
 }
 
 function checkNonceSecrets(secrets: unknown): readonly Uint8Array<ArrayBuffer>[] {
 	if (!Array.isArray(secrets) || secrets.length === 0) {
-		throw invalid("nonce \"required\" needs nonceSecrets, a non-empty array of Uint8Array");
+		throw invalid('nonce "required" needs nonceSecrets, a non-empty array of Uint8Array');
 	}
 	return Object.freeze(
 		secrets.map((secret: unknown) => {
 			if (!(secret instanceof Uint8Array) || secret.length < MIN_NONCE_SECRET_BYTES) {
 				throw invalid(
-					`each nonce secret must be a Uint8Array of at least ${MIN_NONCE_SECRET_BYTES} random bytes`
+					`each nonce secret must be a Uint8Array of at least ${MIN_NONCE_SECRET_BYTES} random bytes`,
 				);
 			}
 			return secret.slice();
-		})
+		}),
 	);
 }
 
@@ -215,17 +219,19 @@ export function defineDPoPProfile(options: DPoPProfileOptions): DPoPProfile {
 	// Lacewing's own provenance check: a hand-built or copied token profile
 	// would otherwise pass here and throw on the first request instead.
 	if (!isVerificationProfile(token)) {
-		throw invalid("token must be a Lacewing profile from accessTokenProfile() or defineProfile()");
+		throw invalid(
+			"token must be a Lacewing profile from accessTokenProfile() or defineProfile()",
+		);
 	}
 	const origin = checkOrigin(options.origin);
 	if (typeof replay !== "object" || replay === null || typeof replay.addIfAbsent !== "function") {
 		throw invalid("replay is required: a store with addIfAbsent(key, ttlSeconds)");
 	}
 	if (nonce !== "required" && nonce !== "off") {
-		throw invalid("nonce is required: \"required\" or \"off\"");
+		throw invalid('nonce is required: "required" or "off"');
 	}
 	if (nonce === "off" && options.nonceSecrets !== undefined) {
-		throw invalid("nonceSecrets is set but nonce is \"off\"; pick one");
+		throw invalid('nonceSecrets is set but nonce is "off"; pick one');
 	}
 	if (now !== undefined && typeof now !== "function") throw invalid("now must be a function");
 	const maxProofAge = checkMaxProofAge(options.maxProofAge);
@@ -242,7 +248,12 @@ export function defineDPoPProfile(options: DPoPProfileOptions): DPoPProfile {
 		legacyDescriptors,
 		nonces:
 			nonce === "required"
-				? new Nonces(checkNonceSecrets(options.nonceSecrets), origin, maxProofAge, FUTURE_SKEW_SECONDS)
+				? new Nonces(
+						checkNonceSecrets(options.nonceSecrets),
+						origin,
+						maxProofAge,
+						FUTURE_SKEW_SECONDS,
+					)
 				: undefined,
 		now: now ?? Date.now,
 	};

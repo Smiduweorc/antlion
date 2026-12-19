@@ -1,4 +1,4 @@
-// Runs against dist/ after `npm run build`, importing by package name so the
+// Runs against dist/ after `bun run build`, importing by package name so the
 // "exports" map in package.json is what resolves each path. A wrong path or a
 // missing .js specifier fails here instead of in someone's install.
 

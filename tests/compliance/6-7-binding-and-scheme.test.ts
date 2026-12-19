@@ -3,8 +3,8 @@
  * authentication scheme, the challenge, and refusing Bearer).
  */
 
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
 	bound,
 	clientKey,
@@ -32,13 +32,24 @@ test("[9449-6.1.1] a token with no cnf, or a cnf with no usable jkt, is refused"
 	const unbound = await tokenFor(null);
 	const error = await refused(
 		verifyDPoPRequest(request(unbound, await proofFor(key, unbound)), profile()),
-		"token-unbound"
+		"token-unbound",
 	);
 	assert.match(error.refusal?.headers["WWW-Authenticate"] ?? "", /error="invalid_token"/);
 
-	for (const cnf of [{}, { jkt: "" }, { jkt: 42 }, { jkt: null }, { "x5t#S256": key.jkt }, [key.jkt], key.jkt]) {
+	for (const cnf of [
+		{},
+		{ jkt: "" },
+		{ jkt: 42 },
+		{ jkt: null },
+		{ "x5t#S256": key.jkt },
+		[key.jkt],
+		key.jkt,
+	]) {
 		const token = await tokenFor(null, { cnf });
-		await refused(verifyDPoPRequest(request(token, await proofFor(key, token)), profile()), "token-unbound");
+		await refused(
+			verifyDPoPRequest(request(token, await proofFor(key, token)), profile()),
+			"token-unbound",
+		);
 	}
 });
 
@@ -46,12 +57,18 @@ test("[9449-6.1.1] a jkt that differs from the thumbprint by one character is re
 	const key = await clientKey();
 	const last = key.jkt.at(-1) === "A" ? "B" : "A";
 	const token = await tokenFor(`${key.jkt.slice(0, -1)}${last}`);
-	await refused(verifyDPoPRequest(request(token, await proofFor(key, token)), profile()), "jkt-mismatch");
+	await refused(
+		verifyDPoPRequest(request(token, await proofFor(key, token)), profile()),
+		"jkt-mismatch",
+	);
 });
 
 test("[9449-7.1.1] a DPoP-scheme token with no DPoP header is refused", async () => {
 	const { token } = await bound();
-	const error = await refused(verifyDPoPRequest(request(token, null), profile()), "missing-proof");
+	const error = await refused(
+		verifyDPoPRequest(request(token, null), profile()),
+		"missing-proof",
+	);
 	assert.match(error.refusal?.headers["WWW-Authenticate"] ?? "", /error="invalid_dpop_proof"/);
 	await refused(verifyDPoPRequest(request(token, ""), profile()), "missing-proof");
 });
@@ -61,7 +78,7 @@ test("[9449-7.1.1] a token the Lacewing profile refuses is refused, with Lacewin
 	for (const token of ["not.a.jwt", "Kz~8mXK1EalYznwH-LC-1fBAo.4Ljp~zsPE_NeO.gxU", "opaque"]) {
 		const error = await refused(
 			verifyDPoPRequest(request(token, await proofFor(key, token)), profile()),
-			"token-invalid"
+			"token-invalid",
 		);
 		assert.match(error.refusal?.headers["WWW-Authenticate"] ?? "", /error="invalid_token"/);
 		assert.equal((error.cause as { code?: string }).code, "JWT_INVALID");
@@ -82,22 +99,30 @@ test("[9449-7.1.2] there is no partial result: a failure after every signature c
 
 test("[9449-7.1.3] [9449-7.1.4] a refused request gets a 401 with a DPoP challenge naming the error and the algorithms", async () => {
 	const { token, proof } = await bound();
-	const error = await refused(verifyDPoPRequest(request(token, proof, { method: "POST" }), profile()), "htm-mismatch");
+	const error = await refused(
+		verifyDPoPRequest(request(token, proof, { method: "POST" }), profile()),
+		"htm-mismatch",
+	);
 	assert.deepEqual(error.refusal, {
 		status: 401,
-		headers: { "WWW-Authenticate": "DPoP error=\"invalid_dpop_proof\", algs=\"ES256 PS256 EdDSA Ed25519\"" },
+		headers: {
+			"WWW-Authenticate": 'DPoP error="invalid_dpop_proof", algs="ES256 PS256 EdDSA Ed25519"',
+		},
 	});
 });
 
 test("[9449-7.2.2] [9449-7.1.4] a request with no credentials gets a challenge with no error parameter", async () => {
-	const error = await refused(verifyDPoPRequest(request(null, null), profile()), "missing-authorization");
+	const error = await refused(
+		verifyDPoPRequest(request(null, null), profile()),
+		"missing-authorization",
+	);
 	assert.deepEqual(error.refusal, {
 		status: 401,
-		headers: { "WWW-Authenticate": "DPoP algs=\"ES256 PS256 EdDSA Ed25519\"" },
+		headers: { "WWW-Authenticate": 'DPoP algs="ES256 PS256 EdDSA Ed25519"' },
 	});
 	const empty = await refused(
 		verifyDPoPRequest(request(null, null, { headers: [["authorization", ""]] }), profile()),
-		"missing-authorization"
+		"missing-authorization",
 	);
 	assert.equal(empty.refusal?.status, 401);
 });
@@ -105,19 +130,28 @@ test("[9449-7.2.2] [9449-7.1.4] a request with no credentials gets a challenge w
 test("[9449-7.2.1] a DPoP-bound token under the Bearer scheme is refused, with or without a proof", async () => {
 	const { token, proof } = await bound();
 	for (const scheme of ["Bearer", "bearer", "BEARER"]) {
-		const error = await refused(verifyDPoPRequest(request(token, proof, { scheme }), profile()), "bearer-scheme");
+		const error = await refused(
+			verifyDPoPRequest(request(token, proof, { scheme }), profile()),
+			"bearer-scheme",
+		);
 		assert.deepEqual(error.refusal, {
 			status: 401,
-			headers: { "WWW-Authenticate": "DPoP algs=\"ES256 PS256 EdDSA Ed25519\"" },
+			headers: { "WWW-Authenticate": 'DPoP algs="ES256 PS256 EdDSA Ed25519"' },
 		});
-		await refused(verifyDPoPRequest(request(token, null, { scheme }), profile()), "bearer-scheme");
+		await refused(
+			verifyDPoPRequest(request(token, null, { scheme }), profile()),
+			"bearer-scheme",
+		);
 	}
 });
 
 test("the DPoP scheme matches in any case", async () => {
 	const { key, token } = await bound();
 	for (const scheme of ["DPoP", "dpop", "DPOP", "dPoP"]) {
-		const result = await verifyDPoPRequest(request(token, await proofFor(key, token), { scheme }), profile());
+		const result = await verifyDPoPRequest(
+			request(token, await proofFor(key, token), { scheme }),
+			profile(),
+		);
 		assert.equal(result.jkt, key.jkt, scheme);
 	}
 });
@@ -125,7 +159,9 @@ test("the DPoP scheme matches in any case", async () => {
 test("one or more spaces may follow the scheme, as RFC 9449 figure 12 writes it", async () => {
 	const { key, token } = await bound();
 	for (const gap of [" ", "  ", "     "]) {
-		const req = request(null, await proofFor(key, token), { headers: [["authorization", `DPoP${gap}${token}`]] });
+		const req = request(null, await proofFor(key, token), {
+			headers: [["authorization", `DPoP${gap}${token}`]],
+		});
 		assert.equal((await verifyDPoPRequest(req, profile())).jkt, key.jkt, JSON.stringify(gap));
 	}
 });
@@ -154,7 +190,10 @@ test("anything but spaces and one token68 after the scheme is a 400 invalid_requ
 		const error = await refused(verifyDPoPRequest(req, profile()), "malformed-authorization");
 		assert.deepEqual(error.refusal, {
 			status: 400,
-			headers: { "WWW-Authenticate": "DPoP error=\"invalid_request\", algs=\"ES256 PS256 EdDSA Ed25519\"" },
+			headers: {
+				"WWW-Authenticate":
+					'DPoP error="invalid_request", algs="ES256 PS256 EdDSA Ed25519"',
+			},
 		});
 	}
 });

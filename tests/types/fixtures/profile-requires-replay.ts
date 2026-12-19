@@ -1,7 +1,7 @@
 // NEGATIVE FIXTURE: must not compile. A profile with no replay
 // store is a profile that accepts every proof as often as it is sent.
 
-import { accessTokenProfile } from "lacewing";
+import type { accessTokenProfile } from "lacewing";
 import { defineDPoPProfile } from "../../../index.js";
 
 declare const token: ReturnType<typeof accessTokenProfile>;

@@ -1,7 +1,7 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { AntlionError } from "../../index.js";
-import { RedisReplayStore, type RedisClientLike } from "../../redis.js";
+import { type RedisClientLike, RedisReplayStore } from "../../redis.js";
 
 /** A node-redis-shaped client that answers every command with `reply` and records what it was sent. */
 function nodeRedis(reply: unknown): RedisClientLike & { sent: string[][] } {
@@ -39,13 +39,22 @@ test("an ioredis client is driven through call, with the command name split from
 			throw new Error("sendCommand called on an ioredis client");
 		},
 	};
-	assert.equal(await new RedisReplayStore({ client: ioredis, prefix: "p:" }).addIfAbsent("k", 6), true);
+	assert.equal(
+		await new RedisReplayStore({ client: ioredis, prefix: "p:" }).addIfAbsent("k", 6),
+		true,
+	);
 	assert.deepEqual(calls, [["SET", ["p:k", "1", "PX", "6000", "NX"]]]);
 });
 
 test("OK means recorded, null means already there", async () => {
-	assert.equal(await new RedisReplayStore({ client: nodeRedis("OK"), prefix: "p:" }).addIfAbsent("k", 1), true);
-	assert.equal(await new RedisReplayStore({ client: nodeRedis(null), prefix: "p:" }).addIfAbsent("k", 1), false);
+	assert.equal(
+		await new RedisReplayStore({ client: nodeRedis("OK"), prefix: "p:" }).addIfAbsent("k", 1),
+		true,
+	);
+	assert.equal(
+		await new RedisReplayStore({ client: nodeRedis(null), prefix: "p:" }).addIfAbsent("k", 1),
+		false,
+	);
 });
 
 test("any other reply is a replay-store-failed error, never an answer", async () => {
@@ -61,24 +70,38 @@ test("any other reply is a replay-store-failed error, never an answer", async ()
 
 test("an error from the client comes back unchanged", async () => {
 	const boom = new Error("ECONNRESET");
-	const store = new RedisReplayStore({ client: { sendCommand: async () => { throw boom; } }, prefix: "p:" });
+	const store = new RedisReplayStore({
+		client: {
+			sendCommand: async () => {
+				throw boom;
+			},
+		},
+		prefix: "p:",
+	});
 	await assert.rejects(store.addIfAbsent("k", 1), (error) => error === boom);
 });
 
 test("the client is required, and must have call or sendCommand", () => {
-	for (const client of [undefined, null, {}, "redis://localhost", { sendCommand: "no" }, { call: 1 }]) {
-		assert.throws(
-			() => new RedisReplayStore({ client, prefix: "p:" } as never),
-			{ code: "invalid-options", message: /client is required/ }
-		);
+	for (const client of [
+		undefined,
+		null,
+		{},
+		"redis://localhost",
+		{ sendCommand: "no" },
+		{ call: 1 },
+	]) {
+		assert.throws(() => new RedisReplayStore({ client, prefix: "p:" } as never), {
+			code: "invalid-options",
+			message: /client is required/,
+		});
 	}
 });
 
 test("the prefix is required and may not be empty", () => {
 	for (const prefix of [undefined, null, "", 1]) {
-		assert.throws(
-			() => new RedisReplayStore({ client: nodeRedis("OK"), prefix } as never),
-			{ code: "invalid-options", message: /prefix is required/ }
-		);
+		assert.throws(() => new RedisReplayStore({ client: nodeRedis("OK"), prefix } as never), {
+			code: "invalid-options",
+			message: /prefix is required/,
+		});
 	}
 });

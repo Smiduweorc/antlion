@@ -4,8 +4,8 @@
  * to swap.
  */
 
-import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { after, test } from "node:test";
 import { Redis } from "ioredis";
 import { createClient } from "redis";
 import { RedisReplayStore } from "../../redis.js";
@@ -30,7 +30,10 @@ replayStoreContract("RedisReplayStore with node-redis", {
 	async broken() {
 		const closed = await createClient({ url }).connect();
 		closed.destroy();
-		return { store: new RedisReplayStore({ client: closed, prefix: prefix() }), isBackendError: notAntlion };
+		return {
+			store: new RedisReplayStore({ client: closed, prefix: prefix() }),
+			isBackendError: notAntlion,
+		};
 	},
 	elapse: sleep,
 	shortTtl: 2,
@@ -42,7 +45,10 @@ replayStoreContract("RedisReplayStore with ioredis", {
 		const closed = new Redis(url);
 		await closed.ping();
 		closed.disconnect();
-		return { store: new RedisReplayStore({ client: closed, prefix: prefix() }), isBackendError: notAntlion };
+		return {
+			store: new RedisReplayStore({ client: closed, prefix: prefix() }),
+			isBackendError: notAntlion,
+		};
 	},
 	elapse: sleep,
 	shortTtl: 2,
@@ -59,7 +65,13 @@ test("the key Redis holds is the prefix plus the replay key, set to expire after
 test("a key some other writer left under the prefix reads as a replay, never as a fresh proof", async () => {
 	const namespace = prefix();
 	await ioredis.set(`${namespace}jkt:hash`, "something else", "PX", 66_000);
-	assert.equal(await new RedisReplayStore({ client: ioredis, prefix: namespace }).addIfAbsent("jkt:hash", 66), false);
+	assert.equal(
+		await new RedisReplayStore({ client: ioredis, prefix: namespace }).addIfAbsent(
+			"jkt:hash",
+			66,
+		),
+		false,
+	);
 });
 
 test("two prefixes on one Redis are two stores", async () => {
