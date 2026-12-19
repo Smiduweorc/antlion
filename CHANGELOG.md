@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.1] - 2026-12-19
+
+### Bug Fixes
+
+- Accept lacewing 4 as a peer dependency
+
+### Documentation
+
+- Move the TypeScript 7 tooling note to CONTRIBUTING.md
+- Include CONTRIBUTING.md in the TypeDoc site
+
 ## [3.0.0] - 2026-12-19
 
 ### Bug Fixes
