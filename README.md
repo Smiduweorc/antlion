@@ -12,7 +12,7 @@ It implements the resource-server side of [RFC 9449](https://datatracker.ietf.or
 npm install antlion-lacewing lacewing
 ```
 
-Node 26 or later (CI runs Bun on Linux, macOS and Windows, and Node 26 on Linux). Lacewing 3 is a peer dependency.
+Node 26 or later (CI runs Bun on Linux, macOS and Windows, and Node 26 on Linux). Lacewing 3 or 4 is a peer dependency.
 
 ## Example
 
@@ -101,7 +101,7 @@ A refusal is a 401 with a `WWW-Authenticate: DPoP` challenge listing the accepte
 
 ## Known quirks
 
-- It needs Lacewing 3. Antlion uses Lacewing's algorithm table, header reading, duration parsing, JSON reading and profile check through `lacewing/extension`. A new Antlion major usually ships with the Lacewing major it needs. Legacy `RS256` proofs use Lacewing's `LEGACY_RS256` descriptor, which works only on the profile it is passed to.
+- It needs Lacewing 3 or 4. Antlion uses Lacewing's algorithm table, header reading, duration parsing, JSON reading and profile check through `lacewing/extension`. A new Antlion major usually ships with the Lacewing major it needs. Legacy `RS256` proofs use Lacewing's `LEGACY_RS256` descriptor, which works only on the profile it is passed to.
 - Profiles can't be hand-built or copied. `defineDPoPProfile` refuses a token profile Lacewing's `defineProfile` didn't make, and `verifyDPoPRequest` refuses a DPoP profile `defineDPoPProfile` didn't make, `{ ...profile }` included. Both throw `invalid-options`.
 - Browsers need CORS. Put `DPOP_REQUEST_HEADERS` in `Access-Control-Allow-Headers` and `DPOP_RESPONSE_HEADERS` in `Access-Control-Expose-Headers`.
 - Node drops a duplicate `Authorization` header: `req.headers` keeps the first one. `fromNodeRequest` reads `req.headersDistinct`; if you build the request yourself, do the same, or a second header goes unnoticed.
