@@ -136,7 +136,7 @@ jobs:
         ports:
           - 6379:6379
       postgres:
-        image: postgres:18
+        image: postgres:19
         env:
           POSTGRES_PASSWORD: antlion
         options: >-

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { AntlionError, SingleProcessReplayStore } from "../../index.js";
 import { decodeCanonical } from "../../src/base64url.js";
 import { AntlionError as InternalError, withRefusal } from "../../src/errors.js";

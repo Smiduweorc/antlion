@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { normalizeHtu } from "../../src/htu.js";
 
 test("normalizeHtu applies RFC 3986 section 6.2.2 and 6.2.3, case by case", () => {
@@ -36,8 +36,8 @@ test("normalizeHtu applies RFC 3986 section 6.2.2 and 6.2.3, case by case", () =
 	}
 });
 
-test("normalizeHtu is idempotent on every URL it accepts", () => {
-	fc.assert(
+test("normalizeHtu is idempotent on every URL it accepts", async () => {
+	await fc.assert(
 		fc.property(fc.webUrl({ withQueryParameters: true, withFragments: true }), (url) => {
 			const once = normalizeHtu(url);
 			fc.pre(once !== undefined);
@@ -47,8 +47,8 @@ test("normalizeHtu is idempotent on every URL it accepts", () => {
 	);
 });
 
-test("normalizeHtu never keeps a query or a fragment", () => {
-	fc.assert(
+test("normalizeHtu never keeps a query or a fragment", async () => {
+	await fc.assert(
 		fc.property(fc.webUrl({ withQueryParameters: true, withFragments: true }), (url) => {
 			const normalized = normalizeHtu(url);
 			fc.pre(normalized !== undefined);
