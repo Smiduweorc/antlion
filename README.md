@@ -114,6 +114,7 @@ A refusal is a 401 with a `WWW-Authenticate: DPoP` challenge listing the accepte
 ## Guides
 
 - [Boundaries](./guides/boundaries.md)
+- [With Better Auth](./guides/better-auth.md)
 - [With panva's tools](./guides/panva.md)
 - [Frameworks](./guides/frameworks.md)
 - [Deployment](./guides/deployment.md)
