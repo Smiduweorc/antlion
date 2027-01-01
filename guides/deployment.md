@@ -11,6 +11,7 @@ title: Deployment
 | One Node process, and tests | `SingleProcessReplayStore` |
 | More than one process, with Redis | `RedisReplayStore` from `antlion-lacewing/redis` |
 | More than one process, with Postgres | `PostgresReplayStore` from `antlion-lacewing/postgres` |
+| Cloudflare Workers | A Durable Object, [below](#cloudflare-workers) |
 | Something else shared | Your own `ReplayStore` with one atomic `addIfAbsent(key, ttlSeconds)` |
 
 The Redis store sends one `SET key 1 PX ttl NX` per accepted request, the
@@ -104,6 +105,52 @@ setInterval(() => replay.deleteExpired().catch(console.error), 60_000); // or yo
 - Each accepted request holds one pool connection for one insert.
 
 Both shared stores expire keys on the database server's clock.
+
+## Cloudflare Workers
+
+Use Lacewing 4.0.2 or later. Older versions can't fetch a JWKS on Workers, so
+every request is refused with `token-invalid`.
+
+Cloudflare runs many copies of a Worker, so `SingleProcessReplayStore` accepts
+a proof once in each. [Workers KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/)
+doesn't work either: it has no atomic "write if absent", and a write can take
+a minute or more to reach other locations. A Durable Object works, because all
+requests for one name go to one instance:
+
+```js
+import { DurableObject, env } from "cloudflare:workers";
+
+export class ReplayKey extends DurableObject {
+	async claim(ttlSeconds) {
+		if (await this.ctx.storage.get("used")) return false;
+		await this.ctx.storage.put("used", true);
+		await this.ctx.storage.setAlarm(Date.now() + ttlSeconds * 1000);
+		return true;
+	}
+
+	async alarm() {
+		await this.ctx.storage.deleteAll();
+	}
+}
+
+const replay = {
+	addIfAbsent: (key, ttlSeconds) => env.REPLAY.getByName(key).claim(ttlSeconds),
+};
+```
+
+Pass `replay` to `defineDPoPProfile`, and declare the class in `wrangler.jsonc`:
+
+```jsonc
+"durable_objects": { "bindings": [{ "name": "REPLAY", "class_name": "ReplayKey" }] },
+"exports": { "ReplayKey": { "type": "durable-object", "storage": "sqlite" } }
+```
+
+Each accepted request creates one object, which the alarm empties when the
+proof is too old to use. That is two requests to the object and a few storage
+writes, all billed by Cloudflare.
+
+Tested in workerd, the Workers runtime, not on a deployed Worker. The Redis
+and Postgres stores haven't been tried on Workers.
 
 ## Nonces across nodes
 

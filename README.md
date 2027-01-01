@@ -12,7 +12,7 @@ It implements the resource-server side of [RFC 9449](https://datatracker.ietf.or
 npm install antlion-lacewing lacewing
 ```
 
-Node 26 or later (CI runs Bun on Linux, macOS and Windows, and Node 26 on Linux). Lacewing 3 or 4 is a peer dependency.
+Node 26 or later (CI runs Bun on Linux, macOS and Windows, and Node 26 on Linux, and tests the built package in the Cloudflare Workers runtime). Lacewing 3 or 4 is a peer dependency.
 
 ## Example
 
